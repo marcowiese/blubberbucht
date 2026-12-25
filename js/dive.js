@@ -60,12 +60,14 @@ function winDive(day) {
   Sfx.win(); vib([30, 60, 30]); confetti();
   const m = diveMonth(day), d = +day.slice(8, 10), first = !diveDone(day);
   if (first) { save.dive[m] = [...(save.dive[m] || []), d].sort((a, b) => a - b); save.coins += DIVE_COINS; }
+  const shells = first && G.usedBoosters === 0 ? earnShells(2) : '';
   const count = (save.dive[m] || []).length, full = first && count === diveDays(m);
   persist();
   showModal(`<div class="ribbon teal">Tauchgang geschafft!</div>
     <div class="stamp ${first ? 'new' : ''}"><i>🐠</i><b>${dayName(day)}</b></div>
     <p>${first ? `Stempel ${count} von ${diveDays(m)} im ${MONTHS[+m.slice(5, 7) - 1]}.` : 'Den Stempel hattest du schon, aber schön war es trotzdem.'}</p>
     ${first ? `<div class="reward coins">${COIN}<span>+${DIVE_COINS} Münzen</span></div>` : ''}
+    ${shells}
     <button class="btn green" data-act="next">${full ? 'Zur Monatspostkarte' : 'Weiter'}</button>`, {
     next: () => { const back = () => { hideModal(); openMenu(); openDive(); }; full ? showPostcard(diveCard(m), true, back) : back(); },
   });

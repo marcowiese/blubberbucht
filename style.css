@@ -877,3 +877,31 @@ html.android { --sb: max(env(safe-area-inset-bottom, 0px), 12px); }
 .slot.off { opacity: .3; }
 .slot.off::after { content: '✕'; position: absolute; inset: 0; display: grid; place-items: center; font-weight: 700; font-size: calc(6 * var(--u)); }
 .tray.danger .slot.off { background: linear-gradient(rgba(120,200,255,.75), rgba(60,150,240,.75)) !important; }
+
+/* ---------- Aquarium einrichten ---------- */
+#tank-deco { position: absolute; inset: 0; z-index: 0; }
+.deco-item { position: absolute; transform: translate(-50%, -100%); pointer-events: none; }
+.deco-item svg, .dcard svg, .deco-big svg { display: block; width: 100%; overflow: visible; }
+.deco-item svg { filter: drop-shadow(0 calc(.5 * var(--u)) calc(.5 * var(--u)) rgba(0,30,70,.3)); }
+.tank.edit #tank-deco { z-index: 3; }
+.tank.edit #tank-swim { opacity: .35; pointer-events: none; }
+.tank.edit .deco-item { pointer-events: auto; cursor: grab; touch-action: none; }
+.tank.edit .deco-item::after { content: ''; position: absolute; inset: calc(-1 * var(--u)); border: calc(.5 * var(--u)) dashed rgba(255,255,255,.85); border-radius: calc(2.5 * var(--u)); }
+.deco-item.drag { cursor: grabbing; transform: translate(-50%, -100%) scale(1.08); }
+.deco-bub { animation: decobub 1.8s ease-in-out infinite alternate; }
+@keyframes decobub { to { transform: translateY(-7px); opacity: .4; } }
+.dcard { font-family: inherit; display: flex; flex-direction: column; align-items: center; }
+.dcard > svg, .dcard .bgprev { width: 78%; aspect-ratio: 1; margin-bottom: calc(.8 * var(--u)); }
+.dcard b { flex: 1; }
+.dcard:not(.own) > svg { opacity: .8; }
+.dcard.on { background: linear-gradient(#f2fff0, #c9f2c4); border-color: #4fc46a; }
+.acard .dst { opacity: 1; font-weight: 700; font-size: calc(3 * var(--u)); color: #1f7ae0; margin-top: calc(.6 * var(--u)); }
+.acard .dst.price { color: #a86a00; font-size: calc(3.8 * var(--u)); }
+.bgprev { border-radius: calc(2 * var(--u)); } .bgprev.big { height: calc(34 * var(--u)); margin: calc(4 * var(--u)) 0; }
+.deco-big { width: calc(42 * var(--u)); margin: calc(5 * var(--u)) auto calc(2 * var(--u)); }
+.reward.shells { color: #a8568a; } .reward .shell { font-size: calc(8 * var(--u)); line-height: 1; }
+.shell { font-style: normal; }
+.tab { font-size: calc(3.5 * var(--u)); }
+.tabs { gap: calc(1.4 * var(--u)); }
+/* Querformat im Winter: Zeile unter dem Becken liegt auf Schnee – dunkle Schrift */
+@media (orientation: landscape) and (min-aspect-ratio: 5/4) { .xmas #screen-aquarium .aqua-stats { color: #1f4f8f; text-shadow: none; } }

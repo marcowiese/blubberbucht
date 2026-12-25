@@ -1,7 +1,7 @@
 // Blubberbucht – Spiellogik
 'use strict';
 
-const APP_VERSION = '1.31.0'; // nicht von Hand ändern: tools/release.sh <version>
+const APP_VERSION = '1.32.0'; // nicht von Hand ändern: tools/release.sh <version>
 const TRAY = 5, BOWLS = 4, BOWL_PRICE = 500, BOOSTER_PRICE = 200;
 const SAVE_KEY = 'blubberbucht-v1';
 const $ = s => document.querySelector(s);
@@ -11,11 +11,11 @@ const rand = n => Math.floor(RNG() * n);
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = rand(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
 // ---------- Speicherstand ----------
-const DEFAULTS = { level: 1, boosters: { net: 1, brush: 1, shuffle: 1 }, caught: {}, aquarium: [], sound: true, music: true, vib: true, seen: 3, coins: 100, stars: {}, tutorialDone: false, daily: { last: '', streak: 0 }, specialsSeen: {}, advent: { year: 0, opened: [] }, adventShown: '', xmasSeen: {}, gold: { caught: {}, level: 0, sp: '', dry: 0, seen: false }, region: 0, dive: {}, diveSeen: '' };
+const DEFAULTS = { level: 1, boosters: { net: 1, brush: 1, shuffle: 1 }, caught: {}, aquarium: [], sound: true, music: true, vib: true, seen: 3, coins: 100, stars: {}, tutorialDone: false, daily: { last: '', streak: 0 }, specialsSeen: {}, advent: { year: 0, opened: [] }, adventShown: '', xmasSeen: {}, gold: { caught: {}, level: 0, sp: '', dry: 0, seen: false }, region: 0, dive: {}, shells: 0, shellGift: false, deco: { own: [], put: {}, bg: '' } };
 // fehlende Felder ergänzen (ältere Spielstände) – immer auf einer frischen Kopie, damit DEFAULTS unverändert bleibt
 function mergeSave(s) {
   const d = structuredClone(DEFAULTS), out = { ...d, ...s };
-  for (const k of ['boosters', 'gold']) out[k] = { ...d[k], ...(s[k] || {}) };
+  for (const k of ['boosters', 'gold', 'deco']) out[k] = { ...d[k], ...(s[k] || {}) };
   return out;
 }
 let save = loadSave();
@@ -1040,6 +1040,7 @@ function winLevel() {
     save.boosters[k] = (save.boosters[k] || 0) + 1;
     reward += `<div class="reward"><div class="ricon">${BOOSTER_ICONS[k]}</div><span>+1 ${BOOSTER_INFO[k].name}</span></div>`;
   }
+  if (!replay && starsWon === 3) reward += earnShells(1 + G.tier);
   persist();
   const newCard = replay ? -1 : POSTCARDS.findIndex(pc => pc.level === L);
   const species = [...new Set(Object.values(G.cr).map(c => c.sp))];
@@ -1313,7 +1314,7 @@ function openDev(back) {
     <label class="devcheck"><input id="dev-setlevel" type="checkbox"> auch als Fortschritt übernehmen (Levelkarte, Postkarten)</label>
     <div class="devrow"><label>Münzen</label><input id="dev-coins" type="number" min="0" max="999999" value="${save.coins}" inputmode="numeric">
       <button class="btn blue" data-act="coins">Setzen</button></div>
-    <button class="btn blue" data-act="boosters">+5 von jedem Booster</button>
+    <div class="devrow two"><button class="btn blue" data-act="boosters">+5 Booster</button><button class="btn blue" data-act="shells">+50 Muscheln</button></div>
     <button class="btn blue" data-act="unlock">Alle Arten entdecken & fangen</button>
     <div class="devspecial"><b>Spezialblasen im nächsten Level</b>
       ${[['lock', '🔒 Schloss & 🔑'], ['ice', '❄️ Eis'], ['algae', '🌿 Algen'], ['pearl', '⚪ Perle']].map(([k, t]) =>
@@ -1336,6 +1337,7 @@ function openDev(back) {
       startLevel(L);
     },
     coins: () => { save.coins = clamp(parseInt($('#dev-coins').value) || 0, 0, 999999); persist(); renderCoins(); toast(`Münzen: ${save.coins}`); },
+    shells: () => { save.shells += 50; persist(); toast(`Muscheln: ${save.shells}`); },
     boosters: () => { for (const k of ['net', 'brush', 'shuffle']) save.boosters[k] = (save.boosters[k] || 0) + 5; persist(); if (G) renderHUD(); toast('+5 Booster'); },
     unlock: () => { save.seen = SPECIES.length; SPECIES.forEach(sp => save.caught[sp.id] = Math.max(save.caught[sp.id] || 0, 3)); if (xmasOn()) XMAS_SPECIES.forEach(sp => { save.caught[sp.id] = Math.max(save.caught[sp.id] || 0, 3); save.xmasSeen = { ...(save.xmasSeen || {}), [sp.id]: true }; }); persist(); toast('Alle Arten freigeschaltet'); },
     win: () => {
@@ -1670,6 +1672,7 @@ function openDoor(n, el) {
 }
 function openAquarium() {
   clearInterval(timerId);
+  shellGift();
   showScreen('aquarium');
   const tank = $('#tank-swim');
   const list = save.aquarium.filter(id => SPECIES_BY_ID[id]).slice(-24);   // Weihnachtstiere nur in der Weihnachtszeit
@@ -1688,7 +1691,9 @@ let albumTab = 'animals';
 function renderAlbum() {
   document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.dataset.tab === albumTab));
   const al = $('#album');
+  renderDeco();
   al.classList.toggle('cards', albumTab === 'cards');
+  if (albumTab === 'deco') { al.innerHTML = decoAlbum(); return; }
   if (albumTab === 'gold') { al.innerHTML = goldAlbum(); return; }
   if (albumTab === 'cards') {
     al.innerHTML = POSTCARDS.map((pc, i) => {
@@ -1762,6 +1767,7 @@ function init() {
   $('#btn-aqua-back').addEventListener('click', () => { Sfx.click(); openMenu(); });
   document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => { Sfx.click(); albumTab = t.dataset.tab; renderAlbum(); }));
   $('#album').addEventListener('click', e => { const c = e.target.closest('.pcard:not([disabled])'); if (c) { Sfx.click(); showPostcard(c.dataset.dive ? diveCard(c.dataset.dive) : +c.dataset.pc); } });
+  initDeco();
   $('#btn-aqua-play').addEventListener('click', () => { Sfx.click(); startLevel(save.level); });
   document.querySelectorAll('.btn-settings').forEach(b => b.addEventListener('click', () => { Sfx.click(); openSettings(); }));
   $('#btn-help').addEventListener('click', () => {
