@@ -834,3 +834,18 @@ html.android { --sb: max(env(safe-area-inset-bottom, 0px), 12px); }
 .album-note { grid-column: 1 / -1; margin: 0; text-align: center; font-weight: 600; font-size: calc(3.7 * var(--u)); line-height: 1.35; text-shadow: 0 calc(.3 * var(--u)) 0 rgba(0,40,100,.5); }
 .tab { white-space: nowrap; padding-left: calc(.5 * var(--u)); padding-right: calc(.5 * var(--u)); }
 @media (prefers-reduced-motion: reduce) { .cr.gold::before, .cr.gold::after, .goldart::before, .goldart::after { animation: none !important; } }
+
+/* ---------- Reviere: Wasserfarben und Kulisse (js/regions.js setzt --w1…--w4, --s1, --s2) ---------- */
+.ocean { background: linear-gradient(180deg, var(--w1, #48c6f6) 0%, var(--w2, #1f97de) 28%, var(--w3, #1673c4) 60%, var(--w4, #2f86c2) 70%, var(--s1, #cfb27a) 77%, var(--s2, #e8cd93) 100%); }
+.xmas .ocean { background: linear-gradient(180deg, var(--w1, #74d3f7) 0%, var(--w2, #2d98dc) 28%, var(--w3, #1a66b8) 60%, var(--w4, #2c7cc0) 70%, #dcecf9 77%, #ffffff 100%); }
+#region { position: absolute; left: 0; right: 0; bottom: 24%; height: 40%; opacity: .42; }
+.region-art svg { display: block; width: 100%; height: 100%; color: var(--ink); }
+.region-art path { fill: none; stroke: var(--ink); stroke-linecap: round; stroke-linejoin: round; }
+.region-art .f { fill: var(--ink); stroke: none; }
+.region-art .cut { stroke: rgba(255,255,255,.35); } .region-art .cutf { fill: rgba(255,255,255,.35); }
+.region-card { position: relative; height: calc(38 * var(--u)); margin: calc(3 * var(--u)) 0 0; border-radius: calc(3 * var(--u)); overflow: hidden; border: calc(.8 * var(--u)) solid #fff; box-shadow: 0 calc(1 * var(--u)) calc(3 * var(--u)) rgba(0,20,60,.3); }
+.region-card .region-art { position: absolute; inset: 12% 0 18%; opacity: .7; }
+.region-mark { position: absolute; left: 50%; transform: translate(-50%, -50%); z-index: 1; padding: calc(.8 * var(--u)) calc(4 * var(--u)); border-radius: calc(4 * var(--u)); background: rgba(255,255,255,.92); color: #1f4f8f; font-weight: 700; font-size: calc(4 * var(--u)); white-space: nowrap; box-shadow: 0 calc(.6 * var(--u)) 0 rgba(0,40,90,.3); }
+.region-mark.next { opacity: .75; }
+/* Hochformat: Kulisse in voller Breite zeigen (nicht seitlich abschneiden) */
+@media (orientation: portrait) { #region { height: 56vw; } }

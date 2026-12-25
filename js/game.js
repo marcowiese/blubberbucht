@@ -1,7 +1,7 @@
 // Blubberbucht – Spiellogik
 'use strict';
 
-const APP_VERSION = '1.29.0'; // nicht von Hand ändern: tools/release.sh <version>
+const APP_VERSION = '1.30.0'; // nicht von Hand ändern: tools/release.sh <version>
 const TRAY = 5, BOWLS = 4, BOWL_PRICE = 500, BOOSTER_PRICE = 200;
 const SAVE_KEY = 'blubberbucht-v1';
 const $ = s => document.querySelector(s);
@@ -10,7 +10,7 @@ const rand = n => Math.floor(Math.random() * n);
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = rand(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
 // ---------- Speicherstand ----------
-const DEFAULTS = { level: 1, boosters: { net: 1, brush: 1, shuffle: 1 }, caught: {}, aquarium: [], sound: true, music: true, vib: true, seen: 3, coins: 100, stars: {}, tutorialDone: false, daily: { last: '', streak: 0 }, specialsSeen: {}, advent: { year: 0, opened: [] }, adventShown: '', xmasSeen: {}, gold: { caught: {}, level: 0, sp: '', dry: 0, seen: false } };
+const DEFAULTS = { level: 1, boosters: { net: 1, brush: 1, shuffle: 1 }, caught: {}, aquarium: [], sound: true, music: true, vib: true, seen: 3, coins: 100, stars: {}, tutorialDone: false, daily: { last: '', streak: 0 }, specialsSeen: {}, advent: { year: 0, opened: [] }, adventShown: '', xmasSeen: {}, gold: { caught: {}, level: 0, sp: '', dry: 0, seen: false }, region: 0 };
 // fehlende Felder ergänzen (ältere Spielstände) – immer auf einer frischen Kopie, damit DEFAULTS unverändert bleibt
 function mergeSave(s) {
   const d = structuredClone(DEFAULTS), out = { ...d, ...s };
@@ -175,9 +175,11 @@ function assignSpecials(L) {
   // Höchstens 2 Spezialblasen pro Level; schwere/extrem schwere Level bekommen keine zusätzlichen.
   const avail = Object.keys(SPECIAL_FROM).filter(k => L >= SPECIAL_FROM[k]);
   const forced = avail.find(k => SPECIAL_FROM[k] === L);
+  const fav = regionOf(L).fav;                                      // im Revier besonders häufig
   const max = tierOf(L) ? 0 : 2;
   let chosen = new Set(forced ? [forced] : []);
-  for (const k of shuffle(avail.filter(k => k !== forced))) if (chosen.size < Math.max(max, chosen.size) && chosen.size < max && Math.random() < .6) chosen.add(k);
+  const rest = shuffle(avail.filter(k => k !== forced)).sort((a, b) => (b === fav) - (a === fav));
+  for (const k of rest) if (chosen.size < Math.max(max, chosen.size) && chosen.size < max && Math.random() < .6) chosen.add(k);
   // Entwicklermodus: gewählte Spezialblasen gelten für genau dieses (nächste) Level – unabhängig von der Levelnummer
   if (!window.SIM && devNextSpecials.size) { chosen = new Set(devNextSpecials); devNextSpecials.clear(); }
   const chance = k => chosen.has(k) ? 1 : 0;
@@ -925,7 +927,9 @@ function startLevel(L) {
   if (updateWaiting && applyUpdate()) return;
   checkForUpdate();
   modalQueue.length = 0;
+  if (regionIntro(L, () => startLevel(L))) return;
   hideModal(); clearFx();
+  setRegion(L);
   showScreen('game');
   // Ablage-Plätze schon vor dem Messen anlegen, damit die Spielfeldgröße stimmt (sonst ist das Feld beim ersten Level zu hoch)
   if (!$('#tray').children.length) $('#tray').innerHTML = '<div class="slot"></div>'.repeat(TRAY) + '<div class="slot stash empty"></div>';
@@ -1471,16 +1475,18 @@ function worriedFish(tier) {
 // ---------- Levelkarte: Level 1 an der Oberfläche, je weiter, desto tiefer ----------
 function openMap() {
   clearInterval(timerId);
+  setRegion(save.level);
   showScreen('map');
   renderCoins();
   const cur = save.level, last = cur + 8;
   const totalStars = Object.values(save.stars).reduce((a, b) => a + b, 0);
   $('#map-stats').textContent = `${cur - 1} Level geschafft · ${totalStars} ★ gesammelt`;
-  const STEP = 24, X = i => 50 + Math.sin(i * .85) * 28;       // Einheiten in --u
+  const Y0 = 22, STEP = 24, X = i => 50 + Math.sin(i * .85) * 28;       // Einheiten in --u
   const pts = [];
   let nodes = '', marks = '';
   for (let L = 1; L <= last; L++) {
-    const x = X(L), y = 14 + (L - 1) * STEP;
+    const x = X(L), y = Y0 + (L - 1) * STEP;
+    if (L % REGION_SIZE === 1) marks += `<div class="region-mark ${L > cur ? 'next' : ''}" style="top:calc(${y - 13} * var(--u))">${regionName(L)}</div>`;
     pts.push(`${x},${y}`);
     const tier = tierOf(L), st = save.stars[L] || 0, locked = L > cur, current = L === cur;
     nodes += `<button class="node t${tier} ${locked ? 'locked' : ''} ${current ? 'current' : ''}" data-level="${L}" style="left:calc(${x} * var(--u));top:calc(${y} * var(--u))" ${locked ? 'disabled' : ''}>
@@ -1489,7 +1495,7 @@ function openMap() {
     </button>`;
     if (L % 10 === 0) marks += `<div class="depth" style="top:calc(${y} * var(--u))">${L * 10} m</div>`;
   }
-  const H = 14 + (last - 1) * STEP + 20;
+  const H = Y0 + (last - 1) * STEP + 20;
   $('#map').style.height = `calc(${H} * var(--u))`;
   $('#map').innerHTML = `<svg class="map-path" viewBox="0 0 100 ${H}" preserveAspectRatio="none"><polyline points="${pts.join(' ')}" /></svg>${marks}${nodes}`;
   requestAnimationFrame(() => {
@@ -1525,6 +1531,7 @@ function openMenu() {
   G = null;
   $('#menu-level').textContent = `Level ${save.level}`;
   renderCoins();
+  setRegion(save.level);
   showScreen('menu');
   renderAdventBtn();
   fitMenu();

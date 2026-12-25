@@ -320,6 +320,109 @@ const POSTCARDS = [
       ${pcU('stupsi', 84, 44, 40)}${pcU('gustav', 40, 66, 24)}${pcU('robo', 126, 70, 22, true)}${pcU('stella', 66, 86, 16)}
       ${pcBokeh(10, 154, '#cfe0ff')}${pcVignette('p15')}`,
   },
+  {
+    level: 200, title: 'Mias Perlenlagune',
+    text: 'In der Perlenlagune schimmert das Wasser wie Seide – und Muschel Mia hat ihre schönste Perle für dich poliert.',
+    svg: () => `${pcBase('p20', { top: '#f3d3f0', mid: '#b69be6', bottom: '#7a84d6', sand: '#fbeef0', sandDark: '#d8b8c8', rays: .28, caustics: .26, reef: '#6a4fae', seed: 201 })}
+      ${pcFan(20, 86, '#e88ac0', 1.2)}${pcShell(48, 92, '#ffc2e0', 1.3)}${pcShell(134, 94, '#c9a8ff', 1.1)}${pcAnemone(142, 88, '#ff9ad5')}
+      ${[[62, 90, 3], [70, 93, 2.2], [104, 92, 2.6], [112, 95, 1.8]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff"/><circle cx="${x + r * .2}" cy="${y + r * .25}" r="${r * .75}" fill="#f0dcf4"/><circle cx="${x - r * .3}" cy="${y - r * .3}" r="${r * .3}" fill="#fff"/>`).join('')}
+      ${pcBubbles(18, 203)}${pcShadow(84, 90, 18)}${pcU('mia', 84, 70, 42)}${pcU('rosalie', 34, 48, 22, true)}${pcU('luna', 130, 42, 22)}${pcU('qualli', 60, 24, 16)}
+      ${pcBokeh(12, 204, '#ffe6fa')}${pcVignette('p20')}`,
+  },
+  {
+    level: 250, title: 'Bruno am Vulkanriff',
+    text: 'Blubbdrache Bruno hält das Vulkanriff schön warm. Heute gibt es geröstete Algen für alle.',
+    svg: () => `${pcBase('p25', { top: '#ffbf8a', mid: '#d8697a', bottom: '#6a3a80', sand: '#9a6a6a', sandDark: '#5a3a50', rays: .14, caustics: .12, reef: '#3c1f4c', seed: 251 })}
+      <path d="M92 86 L118 34 Q123 30 129 34 L160 86Z" fill="#4a2a50"/><path d="M118 34 Q123 40 129 34 L133 42 L126 56 L123 46 L117 60 L114 42Z" fill="#ff8a3a"/><ellipse cx="123.500" cy="34" rx="6" ry="2" fill="#ffe08a"/>
+      ${pcBubbles(16, 252, [112, 0, 24, 32])}${pcRock(20, 92, 16, 8, '#6a4658')}${pcRock(142, 94, 14, 7, '#7a5060')}${pcCoral(38, 94, '#ff7a3d')}
+      ${pcBubbles(8, 253)}${pcShadow(62, 90, 18)}${pcU('bruno', 62, 64, 46)}${pcU('krabbe', 104, 84, 22, true)}${pcU('tomato', 26, 40, 20, true)}
+      ${pcBokeh(16, 254, '#ffd23a')}${pcVignette('p25')}`,
+  },
+  {
+    level: 300, title: 'Mondscheinkonzert',
+    text: 'Level 300! Unter dem Vollmond spielt die ganze Bucht ein Konzert – mit dir in der ersten Reihe.',
+    svg: () => `${pcBase('p30', { top: '#6f8fe0', mid: '#2f479c', bottom: '#16245e', sand: '#8a93c0', sandDark: '#4a5488', rays: .2, caustics: .16, reef: '#0c1744', seed: 301 })}
+      <circle cx="118" cy="18" r="17" fill="#fff6c8" opacity=".25"/><circle cx="118" cy="18" r="11" fill="#fff6d0"/><circle cx="114" cy="15" r="2" fill="#e8d8a0"/><circle cx="121" cy="21" r="1.500" fill="#e8d8a0"/>
+      ${pcSchool(40, 20, 10, '#cfe0ff', 302)}${pcKelp(10, 46, '#2c5a8a')}${pcKelp(152, 54, '#2c5a8a')}${pcFan(26, 88, '#a271ff')}
+      ${[[36, 38], [70, 26], [98, 40], [140, 46]].map(([x, y]) => `<g fill="#fff6a8" opacity=".9"><ellipse cx="${x}" cy="${y}" rx="2.200" ry="1.600"/><path d="M${x + 1.6} ${y} V${y - 8} q3 1 3 4" stroke="#fff6a8" stroke-width=".9" fill="none"/></g>`).join('')}
+      ${pcShadow(80, 92, 20)}${pcU('okti', 80, 70, 38)}${pcU('seppi', 44, 72, 26, true)}${pcU('gustav', 118, 66, 26)}${pcU('stella', 136, 88, 16)}${pcU('willi', 30, 50, 20, true)}
+      ${pcBokeh(14, 304, '#fff6c0')}${pcVignette('p30')}`,
+  },
+  {
+    level: 325, title: 'Der Schatz im Wrack',
+    text: 'Kalle hat den Schlüssel gefunden! Jetzt muss nur noch jemand die schwere Truhe aufbekommen.',
+    svg: () => `${pcBase('p32', { top: '#7fd0c4', mid: '#358f9c', bottom: '#174a62', sand: '#cbb582', sandDark: '#8a7448', rays: .2, caustics: .18, reef: '#0e3a4c', seed: 325 })}
+      <g transform="rotate(-8 110 60)"><path d="M66 50 H162 Q158 80 140 86 H84 Q70 78 66 50Z" fill="#5a3c26"/><path d="M66 50 H162 L161 56 H67Z M69 64 H159 M74 74 H154" stroke="#3a2414" stroke-width="1.200" fill="#7a5434"/><path d="M96 50 V10 M130 50 V16" stroke="#4a3020" stroke-width="3"/><path d="M82 18 H112 Q115 34 108 42 L100 37 L92 43 L85 37 Q78 32 82 18Z" fill="#e8dcc0" opacity=".85"/><circle cx="92" cy="66" r="3" fill="#1a3a48" stroke="#c9a35e"/><circle cx="110" cy="66" r="3" fill="#1a3a48" stroke="#c9a35e"/><circle cx="128" cy="66" r="3" fill="#1a3a48" stroke="#c9a35e"/></g>
+      ${pcKelp(152, 40, '#3f9a5a')}${pcBubbles(12, 326)}
+      <g transform="translate(66 80)"><path d="M-12 0 H12 V12 H-12Z" fill="#8a5426" stroke="#4a2a10"/><path d="M-12 0 Q-12 -9 0 -9 Q12 -9 12 0Z" fill="#a86a34" stroke="#4a2a10"/><path d="M-8 -8 V12 M8 -8 V12" stroke="#ffd23a" stroke-width="1.800"/><rect x="-2.500" y="-2" width="5" height="6" rx="1" fill="#ffd23a" stroke="#8a5a00" stroke-width=".5"/></g>
+      ${pcU('krabbe', 34, 80, 28)}${pcU('zitrino', 92, 78, 22)}${pcU('igor', 124, 90, 16)}${pcU('blaubeer', 30, 34, 20, true)}${pcBokeh(10, 327, '#ffe9a0')}${pcVignette('p32')}`,
+  },
+  {
+    level: 350, title: 'Kapitän Schildis letzte Fahrt',
+    text: 'Das Steuerrad dreht sich noch! Schildi übernimmt das Kommando: Kurs Eismeer, volle Flosse voraus.',
+    svg: () => `${pcBase('p35', { top: '#8adccf', mid: '#2f8494', bottom: '#123f56', sand: '#b8a070', sandDark: '#7a6640', rays: .24, caustics: .2, reef: '#0a3040', seed: 350 })}
+      <path d="M0 82 H160 V100 H0Z" fill="#6a4628"/><path d="M0 88 H160 M0 94 H160 M30 82 V88 M80 82 V88 M130 82 V88 M55 88 V94 M105 88 V94" stroke="#3f2814" stroke-width=".9"/>
+      <g transform="translate(108 54)" stroke="#5a3416" fill="none"><circle r="17" stroke="#8a5426" stroke-width="4"/>${[0, 45, 90, 135].map(a => `<path d="M-23 0 H23" stroke="#8a5426" stroke-width="2.600" stroke-linecap="round" transform="rotate(${a})"/>`).join('')}<circle r="4.500" fill="#ffd23a" stroke-width="1"/><path d="M0 18 V30" stroke-width="6"/></g>
+      ${pcBubbles(14, 351)}${pcSchool(40, 18, 9, '#0a3040', 352)}${pcU('schildi', 66, 62, 44, true)}${pcU('gari', 136, 76, 18)}${pcU('puffi', 26, 40, 20, true)}${pcU('zebrino', 146, 28, 18)}
+      ${pcBokeh(10, 353)}${pcVignette('p35')}`,
+  },
+  {
+    level: 375, title: 'Willi zwischen Eisbergen',
+    text: 'Wal Willi findet das Eismeer herrlich erfrischend. Zitrino hätte lieber einen Schal.',
+    svg: () => `${pcBase('p37', { top: '#e2f8ff', mid: '#7cc8ec', bottom: '#2f7fb8', sand: '#ffffff', sandDark: '#b8dcf0', rays: .35, caustics: .24, reef: '#2f7fb8', seed: 375 })}
+      <g stroke="#fff" stroke-width=".6"><path d="M-4 0 L10 34 L22 48 L34 26 L48 0Z" fill="#c8ecfa"/><path d="M22 48 L18 0 H34 L34 26Z" fill="#a4daf2"/><path d="M104 0 L116 40 L128 58 L142 30 L164 0Z" fill="#d4f1fc"/><path d="M128 58 L124 0 H146 L142 30Z" fill="#aee0f5"/></g>
+      ${pcBubbles(20, 376)}${pcRock(16, 94, 14, 6, '#d8eefa')}${pcRock(146, 95, 16, 6, '#d8eefa')}
+      ${pcU('willi', 76, 54, 54)}${pcU('zitrino', 124, 76, 22)}${pcU('aqua', 30, 72, 20, true)}${pcU('wolki', 54, 22, 14)}
+      ${pcBokeh(18, 377)}${pcVignette('p37')}`,
+  },
+  {
+    level: 400, title: 'Polarlicht unter Wasser',
+    text: 'Level 400! Wenn oben das Polarlicht tanzt, halten unten alle die Luft an. Außer den Fischen.',
+    svg: () => `${pcBase('p40', { top: '#1a3a78', mid: '#1c4a8a', bottom: '#0f2a5e', sand: '#cfe6f5', sandDark: '#7aa0c8', rays: .08, caustics: .1, reef: '#0a1c44', seed: 400 })}
+      <g fill="none" stroke-linecap="round" filter="url(#p40b)" opacity=".75"><path d="M-6 24 Q30 4 66 22 T166 12" stroke="#5fffb0" stroke-width="9"/><path d="M-6 36 Q36 16 76 32 T166 26" stroke="#4fd6ff" stroke-width="6"/><path d="M-6 13 Q40 -4 84 12 T166 2" stroke="#c08aff" stroke-width="6"/></g>
+      ${Array.from({ length: 24 }, (_, i) => { const r = pcRand(410 + i); return `<circle cx="${(r() * 160).toFixed(1)}" cy="${(r() * 44).toFixed(1)}" r="${(.3 + r() * .6).toFixed(2)}" fill="#fff" opacity=".8"/>`; }).join('')}
+      <path d="M-4 86 L14 56 L28 66 L44 86Z M118 86 L136 52 L148 64 L164 86Z" fill="#a8d4ee" opacity=".8"/>
+      ${pcBubbles(10, 402)}${pcU('fluffi', 80, 60, 38)}${pcU('minzi', 46, 74, 22, true)}${pcU('limo', 116, 74, 22)}${pcU('glitzi', 26, 40, 18, true)}${pcU('schnecki', 78, 90, 16)}
+      ${pcBokeh(12, 403, '#a8ffd8')}${pcVignette('p40')}`,
+  },
+  {
+    level: 425, title: 'Robos Tiefseelaterne',
+    text: 'So tief unten ist es stockdunkel. Zum Glück hat Robo-Barsch frische Batterien dabei.',
+    svg: () => `${pcBase('p42', { top: '#173f7c', mid: '#0b2352', bottom: '#050f2c', sand: '#45527e', sandDark: '#1c2444', rays: .03, caustics: .05, reef: '#020818', seed: 425 })}
+      <defs><radialGradient id="p42l"><stop offset="0" stop-color="#d8fbff" stop-opacity=".85"/><stop offset="1" stop-color="#6fe0ff" stop-opacity="0"/></radialGradient></defs>
+      <circle cx="74" cy="52" r="46" fill="url(#p42l)"/><circle cx="130" cy="34" r="14" fill="url(#p42l)" opacity=".6"/><circle cx="18" cy="70" r="12" fill="url(#p42l)" opacity=".6"/>
+      ${pcAnemone(128, 92, '#4fd6e0')}${pcCoral(26, 94, '#7a5ad6')}${pcFan(148, 88, '#3a8ad6')}${pcBubbles(12, 426)}
+      ${pcU('robo', 76, 54, 42)}${pcU('qualli', 130, 34, 22)}${pcU('gustav', 34, 32, 20, true)}${pcU('rocco', 116, 72, 24)}${pcU('gari', 52, 86, 16)}
+      ${pcBokeh(16, 427, '#6fe0ff')}${pcVignette('p42')}`,
+  },
+  {
+    level: 450, title: 'Das Fest der Leuchtquallen',
+    text: 'Einmal im Jahr leuchten in der Tiefsee alle Quallen gleichzeitig. Du hast es gesehen!',
+    svg: () => `${pcBase('p45', { top: '#2a2a78', mid: '#14164e', bottom: '#06071f', sand: '#4a4a86', sandDark: '#20204a', rays: .04, caustics: .06, reef: '#040416', seed: 450 })}
+      <defs><radialGradient id="p45l"><stop offset="0" stop-color="#ffd6f4" stop-opacity=".7"/><stop offset="1" stop-color="#ff9ad5" stop-opacity="0"/></radialGradient></defs>
+      ${[[80, 44, 38, 34], [36, 30, 22, 20], [126, 28, 24, 22], [52, 66, 18, 16], [116, 66, 20, 18], [20, 60, 14, 12], [144, 58, 13, 11], [84, 14, 12, 10]].map(([x, y, g, s], i) => `<circle cx="${x}" cy="${y}" r="${g}" fill="url(#p45l)"/>${pcU(i % 3 === 1 ? 'wolki' : 'qualli', x, y, s, i % 2 === 1)}`).join('')}
+      ${pcAnemone(28, 93, '#c08ae6')}${pcAnemone(136, 94, '#4fd6e0')}${pcU('stupsi', 82, 86, 20)}${pcBubbles(12, 452)}
+      ${pcBokeh(20, 453, '#ffc2f0')}${pcVignette('p45')}`,
+  },
+  {
+    level: 475, title: 'Das Tor zur versunkenen Stadt',
+    text: 'Zwischen alten Säulen spielt Okti Verstecken. Acht Arme sind dabei nicht unbedingt ein Vorteil.',
+    svg: () => `${pcBase('p47', { top: '#a8ecd6', mid: '#3aa39a', bottom: '#1f5a74', sand: '#ddd0a0', sandDark: '#a08e58', rays: .24, caustics: .22, reef: '#174a5e', seed: 475 })}
+      <g fill="#d8d2b8" stroke="#8a8468" stroke-width=".7">${[20, 44, 116, 140].map(x => `<path d="M${x - 5} 86 V36 H${x + 5} V86Z"/><path d="M${x - 8} 36 V31 H${x + 8} V36Z M${x - 8} 90 V85 H${x + 8} V90Z"/><path d="M${x - 2} 38 V84 M${x + 2} 38 V84" stroke-width=".5"/>`).join('')}<path d="M8 31 L32 15 L56 31Z M104 31 L128 15 L152 31Z"/></g>
+      ${pcKelp(32, 34, '#3f9a5a', 3)}${pcKelp(128, 30, '#3f9a5a', 3)}${pcBubbles(14, 476)}
+      ${pcShadow(80, 92, 18)}${pcU('okti', 80, 68, 40)}${pcU('pfirsich', 60, 34, 18, true)}${pcU('aqua', 104, 44, 20)}${pcU('kurt', 138, 90, 16)}
+      ${pcBokeh(10, 477, '#e8ffe0')}${pcVignette('p47')}`,
+  },
+  {
+    level: 500, title: 'König Krabbos großes Fest',
+    text: 'Level 500! In der versunkenen Stadt wird gefeiert, und König Krabbo schlägt dich zum Ritter der Blubberbucht.',
+    svg: () => `${pcBase('p50', { top: '#ffe6a8', mid: '#4ab0b0', bottom: '#1f5a80', sand: '#f0dca0', sandDark: '#b8924a', rays: .32, caustics: .24, reef: '#174a5e', seed: 500 })}
+      <g fill="#ece4c4" stroke="#9a8e62" stroke-width=".7">${[14, 146].map(x => `<path d="M${x - 6} 88 V24 H${x + 6} V88Z M${x - 9} 24 V18 H${x + 9} V24Z"/>`).join('')}</g>
+      <path d="M14 22 Q48 40 80 24 T146 22" stroke="#c9a35e" fill="none"/>${Array.from({ length: 11 }, (_, i) => { const x = 22 + i * 11.6, y = 26 + Math.abs(Math.sin(i * .62)) * 6; return `<path d="M${x} ${y} h7 l-3.5 7z" fill="${['#ff6f8f', '#ffcf2e', '#7be05a', '#4fb8ff', '#a271ff'][i % 5]}"/>`; }).join('')}
+      <path d="M58 92 H102 V84 H94 V77 H66 V84 H58Z" fill="#e8d9a8" stroke="#9a8e62" stroke-width=".7"/>
+      ${pcBubbles(14, 501)}${pcU('krabbo', 80, 60, 40)}${pcU('zitrino', 38, 62, 24, true)}${pcU('fluffi', 122, 60, 24)}${pcU('robo', 34, 86, 18, true)}${pcU('krapfi', 126, 86, 18)}${pcU('stupsi', 108, 38, 14)}${pcU('rosalie', 54, 42, 14, true)}
+      ${pcBokeh(18, 502, '#fff6a8')}${pcVignette('p50')}`,
+  },
 ];
 
 function postcardArt(pc) {
