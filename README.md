@@ -23,7 +23,8 @@ Ein entspanntes Unterwasser-Sortierpuzzle für Smartphone und Tablet – direkt 
 
 ## Weiteres
 - Endlose, automatisch erzeugte Level mit steigender Schwierigkeit, Zeit-Challenges in jedem 6. Level
-- 16 Arten zum Entdecken, eigenes Aquarium mit allen gesammelten Tieren
+- 35 Arten zum Entdecken, eigenes Aquarium mit allen gesammelten Tieren
+- Schillertiere: etwa in jedem 8. neuen Level schimmert ein Tier golden; gefangene bleiben dauerhaft in der Sammlung (`js/extras.js`)
 - Grafiken und Soundeffekte werden im Code erzeugt; Musik: eigene Tracks © BunnyLabs (Bubble Fish, Crystal Bubbles, Coral Garden, Moonlit Aquarium, Deep Blue Drift; Weihnachten: Schneeflocken-Bucht, Lichterglanz im Riff, Stille Nacht am Meeresgrund, Kekse und Korallen)
 - Musik und Soundeffekte getrennt ein-/ausschaltbar
 - Fortschritt wird lokal im Browser gespeichert

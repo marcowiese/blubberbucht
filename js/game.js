@@ -1,7 +1,7 @@
 // Blubberbucht – Spiellogik
 'use strict';
 
-const APP_VERSION = '1.28.1'; // nicht von Hand ändern: tools/release.sh <version>
+const APP_VERSION = '1.29.0'; // nicht von Hand ändern: tools/release.sh <version>
 const TRAY = 5, BOWLS = 4, BOWL_PRICE = 500, BOOSTER_PRICE = 200;
 const SAVE_KEY = 'blubberbucht-v1';
 const $ = s => document.querySelector(s);
@@ -10,12 +10,18 @@ const rand = n => Math.floor(Math.random() * n);
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = rand(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
 // ---------- Speicherstand ----------
-const DEFAULTS = { level: 1, boosters: { net: 1, brush: 1, shuffle: 1 }, caught: {}, aquarium: [], sound: true, music: true, vib: true, seen: 3, coins: 100, stars: {}, tutorialDone: false, daily: { last: '', streak: 0 }, specialsSeen: {}, advent: { year: 0, opened: [] }, adventShown: '', xmasSeen: {} };
+const DEFAULTS = { level: 1, boosters: { net: 1, brush: 1, shuffle: 1 }, caught: {}, aquarium: [], sound: true, music: true, vib: true, seen: 3, coins: 100, stars: {}, tutorialDone: false, daily: { last: '', streak: 0 }, specialsSeen: {}, advent: { year: 0, opened: [] }, adventShown: '', xmasSeen: {}, gold: { caught: {}, level: 0, sp: '', dry: 0, seen: false } };
+// fehlende Felder ergänzen (ältere Spielstände) – immer auf einer frischen Kopie, damit DEFAULTS unverändert bleibt
+function mergeSave(s) {
+  const d = structuredClone(DEFAULTS), out = { ...d, ...s };
+  for (const k of ['boosters', 'gold']) out[k] = { ...d[k], ...(s[k] || {}) };
+  return out;
+}
 let save = loadSave();
 function loadSave() {
   try {
     const s = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}');
-    return { ...DEFAULTS, ...s, boosters: { ...DEFAULTS.boosters, ...(s.boosters || {}) }, stars: { ...(s.stars || {}) } };
+    return mergeSave(s);
   } catch { return structuredClone(DEFAULTS); }
 }
 function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch {} }
@@ -438,7 +444,7 @@ const BOWL_SVG = `<svg class="bowl-svg" viewBox="0 0 100 86" preserveAspectRatio
 
 function crHTML(uid, style = '') {
   const c = G.cr[uid];
-  return `<div class="cr" data-uid="${uid}" style="${style}">${creatureSVG(c.sp, `style="transform:rotate(${c.rot}deg)${c.flip ? ' scaleX(-1)' : ''}"`)}</div>`;
+  return `<div class="cr${c.gold ? ' gold' : ''}" data-uid="${uid}" style="${style}">${creatureSVG(c.sp, `style="transform:rotate(${c.rot}deg)${c.flip ? ' scaleX(-1)' : ''}"`)}</div>`;
 }
 // Positionen (x, y, Größe) relativ zur Blase – so gewählt, dass die Tiere im Kreis bleiben
 const POS = {
@@ -578,7 +584,7 @@ function animateMoves(before, stagger = false) {
     if (Math.abs(a.left - b.left) < 1 && Math.abs(a.top - b.top) < 1 && Math.abs(a.width - b.width) < 1) return;
     const clone = el.cloneNode(true);
     clone.removeAttribute('data-uid');
-    clone.className = 'cr flying';
+    clone.className = 'cr flying' + (el.classList.contains('gold') ? ' gold' : '');
     clone.removeAttribute('style');
     Object.assign(clone.style, { left: b.left + 'px', top: b.top + 'px', width: b.width + 'px', height: b.height + 'px' });
     fx().appendChild(clone);
@@ -692,6 +698,7 @@ function completeBowl(bw) {
           const sp = G.cr[u].sp;
           save.caught[sp] = (save.caught[sp] || 0) + 1;
           G.collected++;
+          if (G.cr[u].gold) goldCaught(sp, idx);
         }
         save.aquarium.push(bw.sp);
         if (save.aquarium.length > 60) save.aquarium.shift();
@@ -917,6 +924,7 @@ function startTimer() {
 function startLevel(L) {
   if (updateWaiting && applyUpdate()) return;
   checkForUpdate();
+  modalQueue.length = 0;
   hideModal(); clearFx();
   showScreen('game');
   // Ablage-Plätze schon vor dem Messen anlegen, damit die Spielfeldgröße stimmt (sonst ist das Feld beim ersten Level zu hoch)
@@ -927,6 +935,7 @@ function startLevel(L) {
     G = genLevel(L);
     relayout(800);                     // Starthaufen einmal komplett „setzen“ lassen …
     assignSpecials(L);
+    assignGold(L);
     if (!window.SIM) {
       // … und gestaffelt hineinfallen: untere Blasen zuerst, jede mit eigener Verzögerung, Höhe, Tempo und Seitenschwung
       const t0 = performance.now();
@@ -958,9 +967,10 @@ function startLevel(L) {
             <p>${xs.name} schwimmt nur in der Weihnachtszeit mit – fang es, solange es da ist!</p>
             <button class="btn green" data-act="close">Los geht's!</button>`, { close: hideModal });
         };
-        if ($('#modal').hidden) show(); else modalAfter = show;
+        queueInfo(show);
       }, 2500);
     }
+    goldIntro();
     const u = unlockedCount(L);
     const kinds = [...new Set(G.bubbles.map(b => b.kind === 'key' ? 'lock' : b.kind).filter(Boolean))];
     const newKind = kinds.find(k => !(save.specialsSeen || {})[k]);
@@ -1027,6 +1037,7 @@ function winLevel() {
     <div class="stars">${[1, 2, 3].map(i => `<span class="${i <= stars ? 'on' : ''}">★</span>`).join('')}</div>
     <p>${G.total} Tiere sortiert – neue Bewohner für dein Aquarium:</p>
     <div class="mini-row">${species.map(s => `<div>${creatureSVG(s)}</div>`).join('')}</div>
+    ${G.goldWon ? goldReward(G.goldWon) : ''}
     ${reward}
     <button class="btn green" data-act="next">Weiter</button>
     <button class="btn ghost" data-act="map">Levelkarte</button>`, {
@@ -1094,12 +1105,14 @@ function showModal(html, acts = {}) {
   m.innerHTML = `<div class="panel">${html}</div>`;
   m.hidden = false;
 }
-let modalAfter = null;          // Hinweis, der nach dem Schließen des aktuellen Fensters folgt
+const modalQueue = [];          // Hinweise, die nach dem Schließen des aktuellen Fensters folgen
+function nextInfo() { if (modalQueue.length && $('#modal').hidden) modalQueue.shift()(); }
+function queueInfo(show) { modalQueue.push(show); nextInfo(); }
 function hideModal() {
   stopScanner();
   $('#modal').hidden = true;
   if (G) G.paused = false;
-  if (modalAfter) { const f = modalAfter; modalAfter = null; setTimeout(f, 350); }
+  if (modalQueue.length) setTimeout(nextInfo, 350);
 }
 function toast(msg) {
   const t = $('#toast');
@@ -1181,7 +1194,7 @@ function confirmImport(data, back) {
     <p class="small">Der Fortschritt auf diesem Gerät wird dabei überschrieben.</p>
     <button class="btn orange" data-act="yes">Ja, übernehmen</button><button class="btn green" data-act="no">Abbrechen</button>`, {
     yes: () => {
-      save = { ...DEFAULTS, ...data, boosters: { ...DEFAULTS.boosters, ...(data.boosters || {}) }, stars: { ...(data.stars || {}) }, daily: save.daily };
+      save = { ...mergeSave(data), daily: save.daily };
       persist(); hideModal(); Sfx.enabled = save.sound; Sfx.music = save.music; openMenu(); toast('Spielstand übernommen!'); Sfx.match();
     },
     no: back || hideModal,
@@ -1300,6 +1313,7 @@ function openDev(back) {
     ${xmasOn() ? `<div class="devrow"><label>Advent</label><input id="dev-advent" type="number" min="0" max="31" value="${devAdventDay || adventDay()}" inputmode="numeric">
       <button class="btn blue" data-act="advent">Tag setzen</button></div>
       <button class="btn ghost" data-act="adventreset">Adventskalender zurücksetzen</button>` : ''}
+    <button class="btn blue" data-act="gold">Schillertier im nächsten Level</button>
     <div class="devrow two"><button class="btn ghost" data-act="tut">Tutorial zurücksetzen</button><button class="btn ghost" data-act="daily">Tagesbonus zurücksetzen</button></div>
     <button class="btn ghost" data-act="back">Zurück</button>
     <button class="btn link" data-act="off">Entwicklermodus ausschalten</button>`, {
@@ -1319,6 +1333,7 @@ function openDev(back) {
     },
     lose: () => { hideModal(); G.over = true; loseLevel(G.timed ? 'time' : 'tray'); },
     bowls: () => { hideModal(); commit(() => { G.bowls.forEach(w => w.locked = false); settle(); }); afterChange(); },
+    gold: () => { devGold = true; toast('Im nächsten Level schwimmt ein Schillertier mit'); },
     tut: () => { save.tutorialDone = false; persist(); toast('Tutorial startet beim nächsten Level 1'); },
     daily: () => { save.daily = { last: '', streak: 0 }; persist(); toast('Tagesbonus kommt beim nächsten Menü-Aufruf'); },
     advent: () => { devAdventDay = clamp(parseInt($('#dev-advent').value) || 0, 0, 31); renderAdventBtn(); toast(devAdventDay ? `Simuliert: ${devAdventDay}. Dezember (bis zum Neuladen)` : 'Echtes Datum'); },
@@ -1645,7 +1660,7 @@ function openAquarium() {
   tank.innerHTML = list.length ? list.map(sp => {
     const dur = 9 + Math.random() * 10, y = 8 + Math.random() * 72, size = 11 + Math.random() * 6;
     return `<div class="swimmer" style="top:${y}%;width:calc(${size} * var(--u));animation-duration:${dur}s;animation-delay:-${Math.random() * dur}s"><div class="bob">${creatureSVG(sp)}</div></div>`;
-  }).join('') : `<p class="tank-empty">Noch leer – sammle Tiere im Spiel!</p>`;
+  }).join('') + goldSwimmers() : `<p class="tank-empty">Noch leer – sammle Tiere im Spiel!</p>`;
   const shown = Object.keys(save.caught).filter(id => SPECIES_BY_ID[id]);
   const total = shown.reduce((a, id) => a + save.caught[id], 0);
   const normal = shown.filter(id => !SPECIES_BY_ID[id].xmas).length;
@@ -1658,6 +1673,7 @@ function renderAlbum() {
   document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.dataset.tab === albumTab));
   const al = $('#album');
   al.classList.toggle('cards', albumTab === 'cards');
+  if (albumTab === 'gold') { al.innerHTML = goldAlbum(); return; }
   if (albumTab === 'cards') {
     al.innerHTML = POSTCARDS.map((pc, i) => {
       const open = save.level > pc.level;
