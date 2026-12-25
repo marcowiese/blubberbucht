@@ -849,3 +849,31 @@ html.android { --sb: max(env(safe-area-inset-bottom, 0px), 12px); }
 .region-mark.next { opacity: .75; }
 /* Hochformat: Kulisse in voller Breite zeigen (nicht seitlich abschneiden) */
 @media (orientation: portrait) { #region { height: 56vw; } }
+
+/* ---------- Tagestauchgang ---------- */
+.btn.teal { background: linear-gradient(#4fe0cf, #139a9a); box-shadow: 0 calc(1.2 * var(--u)) 0 #0a6a70, inset 0 calc(.8 * var(--u)) 0 rgba(255,255,255,.35); }
+.ribbon.teal { background: linear-gradient(#4fd6c6, #128f94); }
+#btn-dive { position: relative; width: 100%; margin-bottom: calc(3 * var(--u)); }
+#btn-dive .abadge { position: absolute; top: calc(-1.8 * var(--u)); right: calc(-1.2 * var(--u)); min-width: calc(6.4 * var(--u)); height: calc(6.4 * var(--u)); border-radius: calc(3.2 * var(--u)); background: #ffd23a; color: #8a3a00; font-style: normal; font-size: calc(3.8 * var(--u)); line-height: calc(5.2 * var(--u)); border: calc(.6 * var(--u)) solid #fff; display: none; }
+#btn-dive.has .abadge { display: block; }
+.dive-rule { display: flex; align-items: center; gap: calc(3 * var(--u)); text-align: left; margin-top: calc(3 * var(--u)); padding: calc(2.4 * var(--u)) calc(3 * var(--u)); border-radius: calc(3 * var(--u)); background: #dff7f4; border: calc(.6 * var(--u)) solid #7fdcd0; }
+.dive-rule > span { font-size: calc(10 * var(--u)); line-height: 1; }
+.dive-rule b { font-size: calc(5 * var(--u)); } .dive-rule small { display: block; font-size: calc(3.8 * var(--u)); line-height: 1.3; font-weight: 500; }
+.dive-rule small b { font-size: inherit; }
+.dive-h { display: flex; justify-content: space-between; margin: calc(4 * var(--u)) 0 calc(1.5 * var(--u)); font-size: calc(4.6 * var(--u)); }
+.dive-h span { font-size: calc(3.8 * var(--u)); opacity: .8; }
+.dive-cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: calc(1 * var(--u)); }
+.dive-cal em { font-style: normal; font-size: calc(3 * var(--u)); font-weight: 600; opacity: .7; }
+.dv { position: relative; aspect-ratio: 1; padding: 0; border-radius: calc(2 * var(--u)); background: #fff; border: calc(.4 * var(--u)) solid #9fdcd4; color: #1f4f8f; font-size: calc(3.8 * var(--u)); font-weight: 600; }
+.dv.ok { background: linear-gradient(#fff3c4, #ffd76a); border-color: #f2b33a; color: transparent; }
+.dv.ok i { position: absolute; inset: 0; display: grid; place-items: center; font-style: normal; font-size: calc(5.6 * var(--u)); color: #000; }
+.dv.today { box-shadow: 0 0 0 calc(.7 * var(--u)) #139a9a; }
+.dv.later { opacity: .4; cursor: default; }
+.stamp { width: calc(36 * var(--u)); aspect-ratio: 1; margin: calc(4 * var(--u)) auto; border-radius: 50%; border: calc(1 * var(--u)) dashed #139a9a; color: #128f94; display: flex; flex-direction: column; align-items: center; justify-content: center; transform: rotate(-9deg); }
+.stamp i { font-style: normal; font-size: calc(14 * var(--u)); line-height: 1.1; } .stamp b { font-size: calc(4 * var(--u)); }
+.stamp.new { animation: stampin .45s cubic-bezier(.3,1.5,.5,1) .3s backwards; }
+@keyframes stampin { from { transform: scale(2.6) rotate(20deg); opacity: 0; } }
+.title-text.long { font-size: calc(4.9 * var(--u)); line-height: 1.15; }
+.slot.off { opacity: .3; }
+.slot.off::after { content: '✕'; position: absolute; inset: 0; display: grid; place-items: center; font-weight: 700; font-size: calc(6 * var(--u)); }
+.tray.danger .slot.off { background: linear-gradient(rgba(120,200,255,.75), rgba(60,150,240,.75)) !important; }

@@ -25,6 +25,7 @@ Ein entspanntes Unterwasser-Sortierpuzzle für Smartphone und Tablet – direkt 
 - Endlose, automatisch erzeugte Level mit steigender Schwierigkeit, Zeit-Challenges in jedem 6. Level
 - 35 Arten zum Entdecken, eigenes Aquarium mit allen gesammelten Tieren
 - Reviere: alle 50 Level eine neue Gegend mit eigenen Farben, Kulisse und Lieblings-Spezialblase (`js/regions.js`), dazu Postkarten bis Level 500
+- Tagestauchgang: jeden Tag ein Sonderlevel mit wechselnder Regel, Stempelkalender und Monatspostkarte (`js/dive.js`)
 - Schillertiere: etwa in jedem 8. neuen Level schimmert ein Tier golden; gefangene bleiben dauerhaft in der Sammlung (`js/extras.js`)
 - Grafiken und Soundeffekte werden im Code erzeugt; Musik: eigene Tracks © BunnyLabs (Bubble Fish, Crystal Bubbles, Coral Garden, Moonlit Aquarium, Deep Blue Drift; Weihnachten: Schneeflocken-Bucht, Lichterglanz im Riff, Stille Nacht am Meeresgrund, Kekse und Korallen)
 - Musik und Soundeffekte getrennt ein-/ausschaltbar

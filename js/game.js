@@ -1,16 +1,17 @@
 // Blubberbucht – Spiellogik
 'use strict';
 
-const APP_VERSION = '1.30.0'; // nicht von Hand ändern: tools/release.sh <version>
+const APP_VERSION = '1.31.0'; // nicht von Hand ändern: tools/release.sh <version>
 const TRAY = 5, BOWLS = 4, BOWL_PRICE = 500, BOOSTER_PRICE = 200;
 const SAVE_KEY = 'blubberbucht-v1';
 const $ = s => document.querySelector(s);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-const rand = n => Math.floor(Math.random() * n);
+let RNG = Math.random;              // Levelaufbau: austauschbar (Duelle brauchen für beide denselben Zufall)
+const rand = n => Math.floor(RNG() * n);
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = rand(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
 // ---------- Speicherstand ----------
-const DEFAULTS = { level: 1, boosters: { net: 1, brush: 1, shuffle: 1 }, caught: {}, aquarium: [], sound: true, music: true, vib: true, seen: 3, coins: 100, stars: {}, tutorialDone: false, daily: { last: '', streak: 0 }, specialsSeen: {}, advent: { year: 0, opened: [] }, adventShown: '', xmasSeen: {}, gold: { caught: {}, level: 0, sp: '', dry: 0, seen: false }, region: 0 };
+const DEFAULTS = { level: 1, boosters: { net: 1, brush: 1, shuffle: 1 }, caught: {}, aquarium: [], sound: true, music: true, vib: true, seen: 3, coins: 100, stars: {}, tutorialDone: false, daily: { last: '', streak: 0 }, specialsSeen: {}, advent: { year: 0, opened: [] }, adventShown: '', xmasSeen: {}, gold: { caught: {}, level: 0, sp: '', dry: 0, seen: false }, region: 0, dive: {}, diveSeen: '' };
 // fehlende Felder ergänzen (ältere Spielstände) – immer auf einer frischen Kopie, damit DEFAULTS unverändert bleibt
 function mergeSave(s) {
   const d = structuredClone(DEFAULTS), out = { ...d, ...s };
@@ -53,8 +54,8 @@ const COLS_X = [17.5, 50, 82.5], R0 = 17.4, PLAY_H = 103, PLAY_H_MIN = 92, PLAY_
 
 let G = null;
 const CAP_R = { 1: .72, 2: .84, 3: 1, 4: 1.14, 5: 1.25 };   // Blasengröße je nach Anzahl Tiere
-function makeCaps(total) {
-  const bag = [2, 2, 3, 3, 3, 3, 4, 4, 5], caps = [];
+function makeCaps(total, bag = [2, 2, 3, 3, 3, 3, 4, 4, 5]) {
+  const caps = [];
   let sum = 0;
   while (sum < total) {
     const rest = total - sum;
@@ -65,8 +66,9 @@ function makeCaps(total) {
   return shuffle(caps);
 }
 
-function genLevel(L) {
-  const p = levelParams(L);
+// mode (optional) = Sonderlevel, z. B. Tagestauchgang: { type, title, T, S, bag, bowls, tray, time, specials }
+function genLevel(L, mode = null) {
+  const p = mode ? { tier: 0, timed: !!mode.time, T: mode.T, S: mode.S } : levelParams(L);
   const board = $('#board');
   // Spielfeldform wird beim Levelstart an den Bildschirm angepasst (damit die Blasen die volle Breite füllen),
   // in engen Grenzen – und bleibt dann bis zum Levelende fest, Drehen bringt also keinen Vorteil.
@@ -74,7 +76,7 @@ function genLevel(L) {
   const H = bw > 0 ? clamp(Math.round(100 * bh / bw), PLAY_H_MIN, PLAY_H_MAX) : PLAY_H, T = p.T;
   const rk = clamp(Math.sqrt(H / PLAY_H), .9, 1.15);   // Blasengröße so anpassen, dass auf jedem Gerät ähnlich viele Blasen im Spiel sind
   // Blasen mit 2 (klein), 3 (mittel) oder 4–5 Tieren (groß) – zusammen genau T*3 Tiere
-  const caps = makeCaps(T * 3);
+  const caps = makeCaps(T * 3, mode?.bag);
   // verschiedene Blasengrößen; Startpositionen als lockerer Haufen, die Physik ordnet sie danach
   const bubbles = caps.map((cap, i) => {
     const r = R0 * rk * CAP_R[cap] * (.96 + Math.random() * .08);
@@ -103,9 +105,9 @@ function genLevel(L) {
   const counts = {}; Object.values(cr).forEach(c => counts[c.sp] = (counts[c.sp] || 0) + 1);
   const q = []; for (const sp in counts) for (let i = 0; i < counts[sp] / 3; i++) q.push(sp);
   return { level: L, H, rk, bubbles, cols, cr, nextB: bubbles.length, total: n, collected: 0, species: chosen, queue: shuffle(q),
-    bowls: Array.from({ length: BOWLS }, (_, i) => ({ sp: null, items: [], completing: false, locked: i >= 2 })),
+    bowls: Array.from({ length: BOWLS }, (_, i) => ({ sp: null, items: [], completing: false, locked: i >= (mode?.bowls || 2) })),
     tray: [], stash: [], pending: 0, over: false, paused: false, timed: p.timed, tier: p.tier,
-    timeLeft: p.timed ? timeLimit(L, n) : 0, extraTime: false, usedBoosters: 0 };
+    mode, trayMax: mode?.tray || TRAY, timeLeft: p.timed ? (mode ? mode.time : timeLimit(L, n)) : 0, extraTime: false, usedBoosters: 0 };
 }
 
 // ---------- Hilfsfunktionen zum Zustand ----------
@@ -168,7 +170,7 @@ const SPECIAL_INFO = {
 };
 const isLocked = b => !!b.kind && b.kind !== 'key' && !b.open;
 const devNextSpecials = new Set();     // im Entwicklermodus für das nächste Level gewählt
-function assignSpecials(L) {
+function assignSpecials(L, only = null) {     // only = feste Auswahl (Sonderlevel)
   const order = [...G.bubbles].sort((a, b) => b.y - a.y);          // von unten nach oben
   const pickIn = (lo, hi) => { const c = []; for (let i = lo; i <= Math.min(hi, order.length - 1); i++) if (!order[i].kind) c.push(i); return c.length ? c[rand(c.length)] : -1; };
   // Welche Arten kommen in Frage? Beim ersten Mal ist die neue Art garantiert dabei.
@@ -180,8 +182,9 @@ function assignSpecials(L) {
   let chosen = new Set(forced ? [forced] : []);
   const rest = shuffle(avail.filter(k => k !== forced)).sort((a, b) => (b === fav) - (a === fav));
   for (const k of rest) if (chosen.size < Math.max(max, chosen.size) && chosen.size < max && Math.random() < .6) chosen.add(k);
+  if (only) chosen = new Set(only);
   // Entwicklermodus: gewählte Spezialblasen gelten für genau dieses (nächste) Level – unabhängig von der Levelnummer
-  if (!window.SIM && devNextSpecials.size) { chosen = new Set(devNextSpecials); devNextSpecials.clear(); }
+  if (!window.SIM && !only && devNextSpecials.size) { chosen = new Set(devNextSpecials); devNextSpecials.clear(); }
   const chance = k => chosen.has(k) ? 1 : 0;
   if (Math.random() < chance('lock')) {
     // Schloss früh im Bild, Schlüssel deutlich weiter oben (kommt erst später ins Spiel)
@@ -539,13 +542,14 @@ function renderTray() {
   const stash = st.length
     ? `<div class="slot stash">${st.map((u, i) => crHTML(u, `z-index:${i + 1}`)).join('')}<b class="stash-n">${st.length}</b></div>`
     : '<div class="slot stash empty" aria-hidden="true"></div>';
-  t.innerHTML = Array.from({ length: TRAY }, (_, i) => `<div class="slot">${G.tray[i] ? crHTML(G.tray[i]) : ''}</div>`).join('') + stash;
-  t.classList.toggle('danger', G.tray.length >= TRAY - 1);
+  t.innerHTML = Array.from({ length: TRAY }, (_, i) => `<div class="slot${i >= G.trayMax ? ' off' : ''}">${G.tray[i] ? crHTML(G.tray[i]) : ''}</div>`).join('') + stash;
+  t.classList.toggle('danger', G.tray.length >= G.trayMax - 1);
 }
 function renderHUD() {
   $('#cnt').textContent = `${G.collected}/${G.total}`;
   renderCoins();
-  $('#lvl-title').textContent = `Level ${G.level}`;
+  $('#lvl-title').textContent = G.mode ? G.mode.title : `Level ${G.level}`;
+  $('#lvl-title').classList.toggle('long', !!G.mode);
   const tg = $('#lvl-tier'); tg.hidden = !G.tier; tg.textContent = TIER_NAME[G.tier]; tg.className = 'tier t' + G.tier;
   for (const k of ['net', 'brush', 'shuffle']) {
     const b = document.querySelector(`[data-booster="${k}"]`);
@@ -717,7 +721,7 @@ function completeBowl(bw) {
 function pick(uid) {
   const b = bubbleOf(uid);
   const sp = G.cr[uid].sp, bw = openBowlFor(sp);
-  if (!bw && G.tray.length >= TRAY) {
+  if (!bw && G.tray.length >= G.trayMax) {
     shake($('#tray')); Sfx.error(); vib(40);
     toast('Die Ablage ist voll!');
     return;
@@ -767,7 +771,7 @@ function afterChange() {
   if (left === 0 && G.tray.length === 0 && !(G.stash || []).length && G.pending === 0 && G.bowls.every(w => !w.items.length)) {
     G.over = true;
     setTimeout(winLevel, 450);
-  } else if (G.tray.length >= TRAY && G.pending === 0) {
+  } else if (G.tray.length >= G.trayMax && G.pending === 0) {
     G.over = true;
     setTimeout(() => loseLevel('tray'), 500);
   }
@@ -923,11 +927,13 @@ function startTimer() {
 }
 
 // ---------- Level-Ablauf ----------
-function startLevel(L) {
+// nach „Nochmal“ oder „Neu starten“: Sonderlevel bleibt Sonderlevel
+const restartLevel = () => startLevel(G.level, G.mode);
+function startLevel(L, mode = null) {
   if (updateWaiting && applyUpdate()) return;
   checkForUpdate();
   modalQueue.length = 0;
-  if (regionIntro(L, () => startLevel(L))) return;
+  if (!mode && regionIntro(L, () => startLevel(L))) return;
   hideModal(); clearFx();
   setRegion(L);
   showScreen('game');
@@ -936,10 +942,10 @@ function startLevel(L) {
   if (!$('#cards').children.length) $('#cards').innerHTML = '<div class="card empty"></div>'.repeat(BOWLS);
   if (!$('#bowls').children.length) $('#bowls').innerHTML = '<div class="bowl"></div>'.repeat(BOWLS);
   requestAnimationFrame(() => {
-    G = genLevel(L);
+    G = genLevel(L, mode);
     relayout(800);                     // Starthaufen einmal komplett „setzen“ lassen …
-    assignSpecials(L);
-    assignGold(L);
+    assignSpecials(L, mode ? mode.specials || [] : null);
+    if (!mode) assignGold(L);
     if (!window.SIM) {
       // … und gestaffelt hineinfallen: untere Blasen zuerst, jede mit eigener Verzögerung, Höhe, Tempo und Seitenschwung
       const t0 = performance.now();
@@ -956,6 +962,7 @@ function startLevel(L) {
     prewarmLayers();
     physWake();
     startTimer();
+    if (mode) { mode.intro?.(); return; }
     if (L === 1 && !save.tutorialDone) setTimeout(tutStart, 1800);
     // Weihnachtstier vorstellen – nach einem anderen Hinweis (neue Art, schweres Level …) statt ihn zu ersetzen
     const xs = xmasOn() && !(L === 1 && !save.tutorialDone) && G.species.map(id => SPECIES_BY_ID[id]).find(sp => sp.xmas && !(save.xmasSeen || {})[sp.id]);
@@ -1013,6 +1020,7 @@ function startLevel(L) {
 
 function winLevel() {
   clearInterval(timerId);
+  if (G.mode) { G.mode.win(); return; }
   Sfx.win(); vib([30, 60, 30]);
   confetti();
   const L = G.level;
@@ -1057,7 +1065,7 @@ function loseLevel(reason) {
   Sfx.lose(); vib([60, 40, 60]);
   const L = G.level;
   const acts = {
-    retry: () => startLevel(L),
+    retry: restartLevel,
     menu: () => { hideModal(); openMenu(); },
     brush: () => { hideModal(); G.over = false; G.lostReason = null; useBooster('brush'); startTimer(); afterChange(); },
     buybrush: () => {
@@ -1142,7 +1150,7 @@ function openSettings() {
     ${inGame ? '' : `<button class="btn blue" data-act="transfer">💾 Spielstand übertragen</button><button class="btn link" data-act="reset">Fortschritt zurücksetzen</button>`}
     <p class="version" data-devtap>Blubberbucht v${APP_VERSION} · von BunnyLabs</p>`, {
     close: hideModal,
-    restart: () => startLevel(G.level),
+    restart: restartLevel,
     tutorial: () => { hideModal(); tutStart(); },
     transfer: () => openTransfer(draw),
     dev: () => openDev(draw),
@@ -1440,11 +1448,11 @@ function tutRender() {
 
 // ---------- Postkarten ----------
 function showPostcard(i, isNew = false, after = hideModal) {
-  const pc = POSTCARDS[i];
+  const pc = typeof i === 'object' ? i : POSTCARDS[i];
   showModal(`<div class="ribbon">${isNew ? 'Neue Postkarte!' : 'Postkarte'}</div>
     <div class="pc-big">${postcardArt(pc)}</div>
     <h2>${pc.title}</h2>
-    <p class="pc-level">🏆 Erobert in Level ${pc.level}</p>
+    <p class="pc-level">🏆 ${pc.won || `Erobert in Level ${pc.level}`}</p>
     <p>${pc.text}</p>
     <button class="btn blue" data-act="save">📥 In Fotos speichern</button>
     <button class="btn green" data-act="close">${isNew ? 'Weiter' : 'Schließen'}</button>`, {
@@ -1534,6 +1542,7 @@ function openMenu() {
   setRegion(save.level);
   showScreen('menu');
   renderAdventBtn();
+  renderDiveBtn();
   fitMenu();
   setTimeout(checkDaily, 500);
 }
@@ -1686,7 +1695,7 @@ function renderAlbum() {
       const open = save.level > pc.level;
       return `<button class="pcard ${open ? '' : 'locked'}" data-pc="${i}" ${open ? '' : 'disabled'}>${postcardSVG(pc)}
         <b>${open ? pc.title : `Ab Level ${pc.level}`}</b>${open ? `<small>🏆 Erobert in Level ${pc.level}</small>` : '<i>🔒</i>'}</button>`;
-    }).join('') + `<p class="pc-more">Weitere Postkarten folgen …</p>`;
+    }).join('') + diveCards().map(pc => `<button class="pcard" data-dive="${pc.month}">${postcardSVG(pc)}<b>${pc.title}</b><small>🏆 ${pc.won}</small></button>`).join('') + `<p class="pc-more">Weitere Postkarten folgen …</p>`;
     return;
   }
   const card = (s, known, cls = '') => {
@@ -1740,6 +1749,7 @@ function init() {
   });
   $('#btn-aqua').addEventListener('click', () => { Sfx.click(); openAquarium(); });
   $('#btn-advent').addEventListener('click', () => { Sfx.unlock(); Sfx.click(); openAdvent(); });
+  $('#btn-dive').addEventListener('click', () => { Sfx.unlock(); Sfx.click(); openDive(); });
   $('#btn-map').addEventListener('click', () => { Sfx.unlock(); Sfx.click(); openMap(); });
   $('#btn-map-back').addEventListener('click', () => { Sfx.click(); openMenu(); });
   $('#map').addEventListener('click', async e => {
@@ -1751,7 +1761,7 @@ function init() {
   });
   $('#btn-aqua-back').addEventListener('click', () => { Sfx.click(); openMenu(); });
   document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => { Sfx.click(); albumTab = t.dataset.tab; renderAlbum(); }));
-  $('#album').addEventListener('click', e => { const c = e.target.closest('.pcard:not([disabled])'); if (c) { Sfx.click(); showPostcard(+c.dataset.pc); } });
+  $('#album').addEventListener('click', e => { const c = e.target.closest('.pcard:not([disabled])'); if (c) { Sfx.click(); showPostcard(c.dataset.dive ? diveCard(c.dataset.dive) : +c.dataset.pc); } });
   $('#btn-aqua-play').addEventListener('click', () => { Sfx.click(); startLevel(save.level); });
   document.querySelectorAll('.btn-settings').forEach(b => b.addEventListener('click', () => { Sfx.click(); openSettings(); }));
   $('#btn-help').addEventListener('click', () => {
