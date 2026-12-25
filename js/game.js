@@ -1,7 +1,7 @@
 // Blubberbucht – Spiellogik
 'use strict';
 
-const APP_VERSION = '1.32.0'; // nicht von Hand ändern: tools/release.sh <version>
+const APP_VERSION = '1.33.0'; // nicht von Hand ändern: tools/release.sh <version>
 const TRAY = 5, BOWLS = 4, BOWL_PRICE = 500, BOOSTER_PRICE = 200;
 const SAVE_KEY = 'blubberbucht-v1';
 const $ = s => document.querySelector(s);
@@ -11,7 +11,7 @@ const rand = n => Math.floor(RNG() * n);
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = rand(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
 // ---------- Speicherstand ----------
-const DEFAULTS = { level: 1, boosters: { net: 1, brush: 1, shuffle: 1 }, caught: {}, aquarium: [], sound: true, music: true, vib: true, seen: 3, coins: 100, stars: {}, tutorialDone: false, daily: { last: '', streak: 0 }, specialsSeen: {}, advent: { year: 0, opened: [] }, adventShown: '', xmasSeen: {}, gold: { caught: {}, level: 0, sp: '', dry: 0, seen: false }, region: 0, dive: {}, shells: 0, shellGift: false, deco: { own: [], put: {}, bg: '' } };
+const DEFAULTS = { level: 1, boosters: { net: 1, brush: 1, shuffle: 1 }, caught: {}, aquarium: [], sound: true, music: true, vib: true, seen: 3, coins: 100, stars: {}, tutorialDone: false, daily: { last: '', streak: 0 }, specialsSeen: {}, advent: { year: 0, opened: [] }, adventShown: '', xmasSeen: {}, gold: { caught: {}, level: 0, sp: '', dry: 0, seen: false }, region: 0, dive: {}, shells: 0, shellGift: false, duels: [], duelName: '', deco: { own: [], put: {}, bg: '' } };
 // fehlende Felder ergänzen (ältere Spielstände) – immer auf einer frischen Kopie, damit DEFAULTS unverändert bleibt
 function mergeSave(s) {
   const d = structuredClone(DEFAULTS), out = { ...d, ...s };
@@ -73,24 +73,24 @@ function genLevel(L, mode = null) {
   // Spielfeldform wird beim Levelstart an den Bildschirm angepasst (damit die Blasen die volle Breite füllen),
   // in engen Grenzen – und bleibt dann bis zum Levelende fest, Drehen bringt also keinen Vorteil.
   const bw = board.clientWidth, bh = board.clientHeight;
-  const H = bw > 0 ? clamp(Math.round(100 * bh / bw), PLAY_H_MIN, PLAY_H_MAX) : PLAY_H, T = p.T;
+  const H = mode?.H ? mode.H : bw > 0 ? clamp(Math.round(100 * bh / bw), PLAY_H_MIN, PLAY_H_MAX) : PLAY_H, T = p.T;
   const rk = clamp(Math.sqrt(H / PLAY_H), .9, 1.15);   // Blasengröße so anpassen, dass auf jedem Gerät ähnlich viele Blasen im Spiel sind
   // Blasen mit 2 (klein), 3 (mittel) oder 4–5 Tieren (groß) – zusammen genau T*3 Tiere
   const caps = makeCaps(T * 3, mode?.bag);
   // verschiedene Blasengrößen; Startpositionen als lockerer Haufen, die Physik ordnet sie danach
   const bubbles = caps.map((cap, i) => {
-    const r = R0 * rk * CAP_R[cap] * (.96 + Math.random() * .08);
-    return { id: i, cap, items: [], r, x: r + Math.random() * (100 - 2 * r), y: H - r - i * 9 - Math.random() * 6 };
+    const r = R0 * rk * CAP_R[cap] * (.96 + RNG() * .08);
+    return { id: i, cap, items: [], r, x: r + RNG() * (100 - 2 * r), y: H - r - i * 9 - RNG() * 6 };
   });
   // Spalten: Index 0 = ganz unten, weiter oben warten Blasen außerhalb des Bildes
   const cols = [[], [], []];
   bubbles.forEach((b, i) => cols[i % 3].push(b.id));
 
-  const unlocked = SPECIES.slice(0, unlockedCount(L)).map(s => s.id);
+  const unlocked = SPECIES.slice(0, mode?.pool || unlockedCount(L)).map(s => s.id);
   const newest = unlocked[unlocked.length - 1];
   const chosen = [newest, ...shuffle(unlocked.filter(s => s !== newest))].slice(0, Math.min(p.S, T));
   // Weihnachtszeit: eine Weihnachtsart ersetzt eine ältere Art (gleiche Artenzahl -> gleiche Schwierigkeit); reihum je Level
-  if (xmasOn() && chosen.length >= 2) chosen[chosen.length - 1] = XMAS_SPECIES[(L - 1) % XMAS_SPECIES.length].id;
+  if (xmasOn() && !mode?.seed && chosen.length >= 2) chosen[chosen.length - 1] = XMAS_SPECIES[(L - 1) % XMAS_SPECIES.length].id;
   const list = [];
   for (let t = 0; t < T; t++) { const sp = chosen[t % chosen.length]; list.push(sp, sp, sp); }
   shuffle(list);
@@ -98,7 +98,7 @@ function genLevel(L, mode = null) {
   const cr = {}; let n = 0;
   for (const b of bubbles) for (let k = 0; k < b.cap; k++) {
     const uid = 'c' + (n++);
-    cr[uid] = { uid, sp: list.pop(), rot: (Math.random() - .5) * 16, flip: Math.random() < .2, slot: k };
+    cr[uid] = { uid, sp: list.pop(), rot: (RNG() - .5) * 16, flip: RNG() < .2, slot: k };
     b.items.push(uid);
   }
   // Zielkarten-Stapel: feste, zufällige Reihenfolge aller Dreiergruppen (hilft dem Spieler nicht)
@@ -107,7 +107,7 @@ function genLevel(L, mode = null) {
   return { level: L, H, rk, bubbles, cols, cr, nextB: bubbles.length, total: n, collected: 0, species: chosen, queue: shuffle(q),
     bowls: Array.from({ length: BOWLS }, (_, i) => ({ sp: null, items: [], completing: false, locked: i >= (mode?.bowls || 2) })),
     tray: [], stash: [], pending: 0, over: false, paused: false, timed: p.timed, tier: p.tier,
-    mode, trayMax: mode?.tray || TRAY, timeLeft: p.timed ? (mode ? mode.time : timeLimit(L, n)) : 0, extraTime: false, usedBoosters: 0 };
+    mode, trayMax: mode?.tray || TRAY, timeLeft: p.timed ? (mode ? mode.time : timeLimit(L, n)) : 0, extraTime: false, usedBoosters: 0, score: 0, elapsed: 0 };
 }
 
 // ---------- Hilfsfunktionen zum Zustand ----------
@@ -141,7 +141,7 @@ function relayout(iter = 140) {
           if (Math.abs(dx) >= min || Math.abs(dy) >= min) continue;
           const d2 = dx * dx + dy * dy;
           if (d2 >= min * min) continue;
-          const d = Math.sqrt(d2) || .01, push = (min - d) / 2, nx = d > .01 ? dx / d : (Math.random() - .5), ny = d > .01 ? dy / d : 1;
+          const d = Math.sqrt(d2) || .01, push = (min - d) / 2, nx = d > .01 ? dx / d : (RNG() - .5), ny = d > .01 ? dy / d : 1;
           // die untere Blase gibt weniger nach als die obere (wirkt wie Gewicht)
           const wa = a.y > b.y ? .35 : .65, wb = 1 - wa;
           a.x -= nx * push * 2 * wa; a.y -= ny * push * 2 * wa;
@@ -181,21 +181,21 @@ function assignSpecials(L, only = null) {     // only = feste Auswahl (Sonderlev
   const max = tierOf(L) ? 0 : 2;
   let chosen = new Set(forced ? [forced] : []);
   const rest = shuffle(avail.filter(k => k !== forced)).sort((a, b) => (b === fav) - (a === fav));
-  for (const k of rest) if (chosen.size < Math.max(max, chosen.size) && chosen.size < max && Math.random() < .6) chosen.add(k);
+  for (const k of rest) if (chosen.size < Math.max(max, chosen.size) && chosen.size < max && RNG() < .6) chosen.add(k);
   if (only) chosen = new Set(only);
   // Entwicklermodus: gewählte Spezialblasen gelten für genau dieses (nächste) Level – unabhängig von der Levelnummer
   if (!window.SIM && !only && devNextSpecials.size) { chosen = new Set(devNextSpecials); devNextSpecials.clear(); }
   const chance = k => chosen.has(k) ? 1 : 0;
-  if (Math.random() < chance('lock')) {
+  if (RNG() < chance('lock')) {
     // Schloss früh im Bild, Schlüssel deutlich weiter oben (kommt erst später ins Spiel)
     const i = pickIn(1, Math.min(6, order.length - 4));
     let k = i >= 0 ? pickIn(i + 5, order.length - 1) : -1;
     if (i >= 0 && k < 0) k = pickIn(i + 3, order.length - 1);
     if (i >= 0 && k >= 0) { Object.assign(order[i], { kind: 'lock', keyId: order[k].id }); Object.assign(order[k], { kind: 'key' }); }
   }
-  if (Math.random() < chance('ice')) { const i = pickIn(1, 8); if (i >= 0) Object.assign(order[i], { kind: 'ice', count: 3 }); }
-  if (Math.random() < chance('algae')) { const i = pickIn(1, 8); if (i >= 0) Object.assign(order[i], { kind: 'algae', count: 3 }); }
-  if (Math.random() < chance('pearl')) { const i = pickIn(Math.min(6, order.length - 3), order.length - 1); if (i >= 0) Object.assign(order[i], { kind: 'pearl' }); }
+  if (RNG() < chance('ice')) { const i = pickIn(1, 8); if (i >= 0) Object.assign(order[i], { kind: 'ice', count: 3 }); }
+  if (RNG() < chance('algae')) { const i = pickIn(1, 8); if (i >= 0) Object.assign(order[i], { kind: 'algae', count: 3 }); }
+  if (RNG() < chance('pearl')) { const i = pickIn(Math.min(6, order.length - 3), order.length - 1); if (i >= 0) Object.assign(order[i], { kind: 'pearl' }); }
   G.bubbles.forEach(b => { if (b.kind) b.open = b.kind === 'key'; });
 }
 function openSpecial(o) {
@@ -303,22 +303,23 @@ const phys = { raf: 0, last: 0 };
 function physWake() {
   if (window.SIM || !G) return;
   G.bubbles.forEach(b => { b.sleep = false; b.still = 0; b.anc = null; });
-  phys.woke = performance.now();
+  phys.run = 0;
   if (phys.raf) return;
-  phys.last = performance.now(); phys.woke = phys.last;
+  phys.last = performance.now();
   phys.raf = requestAnimationFrame(physFrame);
 }
 function physFrame(now) {
   phys.raf = 0;
   if (!G || $('#screen-game').hidden) return;
   const dt = Math.min(.04, Math.max(.001, (now - phys.last) / 1000));
-  phys.last = now;
+  phys.last = now; phys.run += dt;
   let awake = 0;
   for (let i = 0; i < 3; i++) awake = physStep(dt / 3);
   applyPositions(true);
   checkSpecials();                       // Perle hat den Boden erreicht?
-  // Sicherheitsnetz: spätestens 5 s nach der letzten Änderung ist alles in Ruhe
-  if (awake > 0 && now - phys.woke < 5000) phys.raf = requestAnimationFrame(physFrame);
+  // Sicherheitsnetz: spätestens nach 5 s Bewegung ist alles in Ruhe (gerechnete Zeit – sonst bleiben Blasen in der Luft
+  // hängen, wenn man kurz nach dem Levelstart die App wechselt)
+  if (awake > 0 && phys.run < 5) phys.raf = requestAnimationFrame(physFrame);
   else { G.bubbles.forEach(b => { b.sleep = true; b.vx = 0; b.vy = 0; }); applyPositions(); }
 }
 function physStep(dt) {
@@ -532,7 +533,7 @@ function renderBowls() {
     ? `<div class="bowl locked" data-bowl="${i}">${BOWL_SVG}<div class="lock">🔒</div></div>`
     : `<div class="bowl ${w.completing ? 'done' : ''}" data-bowl="${i}">${BOWL_SVG}<div class="bowl-fish">${w.items.map(u => crHTML(u)).join('')}</div></div>`).join('');
   $('#cards').innerHTML = G.bowls.map((w, i) => w.locked
-    ? `<div class="card buy" data-buy="${i}"><span class="price">${COIN}${BOWL_PRICE}</span></div>`
+    ? G.mode?.duel ? '<div class="card empty"></div>' : `<div class="card buy" data-buy="${i}"><span class="price">${COIN}${BOWL_PRICE}</span></div>`
     : `<div class="card ${w.sp ? '' : 'empty'} ${w.completing ? 'done' : ''}">${w.sp ? creatureSVG(w.sp) + `<b>${w.items.length}/3</b>` : '<span class="check">✓</span>'}${w.sp && G.queue.length ? `<i class="stack">+${G.queue.length}</i>` : ''}</div>`).join('');
 }
 function renderTray() {
@@ -557,7 +558,8 @@ function renderHUD() {
     b.classList.toggle('empty', !save.boosters[k]);
   }
   const tm = $('#timer');
-  tm.hidden = !G.timed;
+  tm.hidden = !G.timed && !G.mode?.duel;
+  if (G.mode?.duel) tm.textContent = `⭐ ${G.score}`;
   if (G.timed) {
     const t = Math.max(0, G.timeLeft);
     tm.textContent = `⏱ ${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
@@ -726,6 +728,7 @@ function pick(uid) {
     toast('Die Ablage ist voll!');
     return;
   }
+  if (G.mode?.duel) G.score += bw ? DUEL_DIRECT : DUEL_TRAY;
   const bEl = document.querySelector(`[data-b="${b.id}"]`);
   const burst = b.items.length === 1 && bEl ? bEl.getBoundingClientRect() : null;
   if (burst && b.kind === 'key') G.keyRect = burst;          // für den fliegenden Schlüssel
@@ -770,10 +773,10 @@ function afterChange() {
   const left = G.bubbles.reduce((a, b) => a + b.items.length, 0);
   if (left === 0 && G.tray.length === 0 && !(G.stash || []).length && G.pending === 0 && G.bowls.every(w => !w.items.length)) {
     G.over = true;
-    setTimeout(winLevel, 450);
+    const g = G; setTimeout(() => { if (G === g) winLevel(); }, 450);      // nur, wenn es noch dasselbe Level ist
   } else if (G.tray.length >= G.trayMax && G.pending === 0) {
     G.over = true;
-    setTimeout(() => loseLevel('tray'), 500);
+    const g = G; setTimeout(() => { if (G === g) loseLevel('tray'); }, 500);
   }
 }
 
@@ -796,6 +799,7 @@ function noCoins(n) {
 }
 function offerBowl() {
   if (!G || G.over) return;
+  if (G.mode?.duel) { toast('Im Duell haben beide 3 Aquarien'); return; }
   const idx = G.bowls.findIndex(w => w.locked);
   if (idx < 0) return;
   showModal(`<div class="ribbon">Aquarium freischalten</div>
@@ -837,6 +841,7 @@ const BOOSTER_INFO = {
 };
 function useBooster(k) {
   if (!G || G.over || G.paused) return;
+  if (G.mode?.duel) { toast('Im Duell gibt es keine Booster'); return; }
   if (!save.boosters[k]) { offerBooster(k); return; }
   const ok = ({ net: boostNet, brush: boostBrush, shuffle: boostShuffle })[k]();
   if (!ok) return;
@@ -913,9 +918,10 @@ function boosterFx(k) {
 let timerId = null;
 function startTimer() {
   clearInterval(timerId);
-  if (!G.timed) return;
+  if (!G.timed && !G.mode?.duel) return;
   timerId = setInterval(() => {
     if (!G || G.over || G.paused || document.hidden) return;
+    if (G.mode?.duel) { G.elapsed++; return; }
     if (G.timeLeft > 0) G.timeLeft--;
     renderHUD();
     if (G.timeLeft > 0) return;
@@ -942,9 +948,11 @@ function startLevel(L, mode = null) {
   if (!$('#cards').children.length) $('#cards').innerHTML = '<div class="card empty"></div>'.repeat(BOWLS);
   if (!$('#bowls').children.length) $('#bowls').innerHTML = '<div class="bowl"></div>'.repeat(BOWLS);
   requestAnimationFrame(() => {
+    if (mode?.seed) RNG = seededRNG(mode.seed);      // Duell: für beide genau dasselbe Level
     G = genLevel(L, mode);
     relayout(800);                     // Starthaufen einmal komplett „setzen“ lassen …
     assignSpecials(L, mode ? mode.specials || [] : null);
+    RNG = Math.random;
     if (!mode) assignGold(L);
     if (!window.SIM) {
       // … und gestaffelt hineinfallen: untere Blasen zuerst, jede mit eigener Verzögerung, Höhe, Tempo und Seitenschwung
@@ -1061,6 +1069,7 @@ function winLevel() {
 }
 
 function loseLevel(reason) {
+  if (G.mode?.lose) { G.mode.lose(); return; }
   clearInterval(timerId);
   if (G) G.lostReason = reason;
   Sfx.lose(); vib([60, 40, 60]);
@@ -1151,7 +1160,7 @@ function openSettings() {
     ${inGame ? '' : `<button class="btn blue" data-act="transfer">💾 Spielstand übertragen</button><button class="btn link" data-act="reset">Fortschritt zurücksetzen</button>`}
     <p class="version" data-devtap>Blubberbucht v${APP_VERSION} · von BunnyLabs</p>`, {
     close: hideModal,
-    restart: restartLevel,
+    restart: () => { if (G.mode?.duel) { toast('Im Duell zählt der erste Versuch'); return; } restartLevel(); },
     tutorial: () => { hideModal(); tutStart(); },
     transfer: () => openTransfer(draw),
     dev: () => openDev(draw),
@@ -1169,9 +1178,22 @@ function openSettings() {
 const b64u = bytes => btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const unb64u = str => Uint8Array.from(atob(str.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
 async function pipe(bytes, stream) { return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer()); }
+// Lange Listen kompakt schreiben, damit auch große Spielstände in einen QR-Code passen
+function packSave(d) {
+  const max = Math.max(0, ...Object.keys(d.stars).map(Number));
+  d.stars = Array.from({ length: max }, (_, i) => d.stars[i + 1] || 0).join('');
+  d.dive = Object.fromEntries(Object.entries(d.dive).map(([m, a]) => [m, a.reduce((x, t) => x + 2 ** t, 0).toString(36)]));
+  d.aquarium = d.aquarium.slice(-24);
+  return d;
+}
+function unpackSave(d) {
+  if (typeof d.stars === 'string') d.stars = Object.fromEntries([...d.stars].map((c, i) => [i + 1, +c]).filter(([, n]) => n));
+  for (const m in d.dive || {}) if (typeof d.dive[m] === 'string') { const v = parseInt(d.dive[m], 36); d.dive[m] = Array.from({ length: 31 }, (_, i) => i + 1).filter(t => Math.floor(v / 2 ** t) % 2); }
+  return d;
+}
 async function exportCode() {
-  const data = { ...save }; delete data.daily;            // tägliche Serie bleibt am Gerät
-  const raw = new TextEncoder().encode(JSON.stringify(data));
+  const data = { ...save }; delete data.daily; delete data.duels;   // tägliche Serie und Duellliste bleiben am Gerät
+  const raw = new TextEncoder().encode(JSON.stringify(packSave(data)));
   if (typeof CompressionStream === 'function') return 'BB2-' + b64u(await pipe(raw, new CompressionStream('deflate-raw')));
   return 'BB1-' + b64u(raw);
 }
@@ -1183,7 +1205,7 @@ async function importCode(code) {
   else if (tag !== 'BB1-') throw new Error('format');
   const data = JSON.parse(new TextDecoder().decode(bytes));
   if (typeof data.level !== 'number' || typeof data.coins !== 'number') throw new Error('inhalt');
-  return data;
+  return unpackSave(data);
 }
 // Bibliotheken für QR-Codes nur bei Bedarf nachladen (liegen im Projekt unter js/vendor)
 const scriptCache = {};
@@ -1207,7 +1229,7 @@ function confirmImport(data, back) {
     <p class="small">Der Fortschritt auf diesem Gerät wird dabei überschrieben.</p>
     <button class="btn orange" data-act="yes">Ja, übernehmen</button><button class="btn green" data-act="no">Abbrechen</button>`, {
     yes: () => {
-      save = { ...mergeSave(data), daily: save.daily };
+      save = { ...mergeSave(data), daily: save.daily, duels: save.duels };
       persist(); hideModal(); Sfx.enabled = save.sound; Sfx.music = save.music; openMenu(); toast('Spielstand übernommen!'); Sfx.match();
     },
     no: back || hideModal,
@@ -1235,9 +1257,9 @@ function openTransfer(back) {
     back,
     show: async () => {
       try { await loadScript('js/vendor/qrcode.min.js'); } catch { toast('QR-Code konnte nicht geladen werden.'); return; }
-      const qr = qrcode(0, 'M');
-      qr.addData(importUrl(await exportCode()));
-      qr.make();
+      const url = importUrl(await exportCode());
+      const qr = qrcode(0, url.length > 2200 ? 'L' : 'M');      // große Spielstände: weniger Fehlerkorrektur, dafür mehr Platz
+      try { qr.addData(url); qr.make(); } catch { toast('Der Spielstand ist zu groß für einen QR-Code – bitte den Code kopieren.'); return; }
       showModal(`<div class="ribbon">Dein Spielstand</div>
         <div class="qr-box">${qr.createSvgTag({ cellSize: 6, margin: 3, scalable: true })}</div>
         <p class="small">Auf dem neuen Gerät: Blubberbucht öffnen → ⚙ → <b>Spielstand übertragen</b> → <b>QR-Code scannen</b> und diesen Code ins Bild halten.</p>
@@ -1545,6 +1567,7 @@ function openMenu() {
   showScreen('menu');
   renderAdventBtn();
   renderDiveBtn();
+  $('#btn-duel').hidden = save.level < DUEL_FROM;
   fitMenu();
   setTimeout(checkDaily, 500);
 }
@@ -1811,6 +1834,7 @@ function init() {
     history.replaceState(null, '', location.pathname);
     setTimeout(() => tryImport(link), 600);
   }
+  initDuel();
   updateIfIdle();
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { updateIfIdle(); checkDaily(); } });
   setInterval(updateIfIdle, 5 * 60 * 1000);

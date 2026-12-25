@@ -27,6 +27,7 @@ Ein entspanntes Unterwasser-Sortierpuzzle für Smartphone und Tablet – direkt 
 - Reviere: alle 50 Level eine neue Gegend mit eigenen Farben, Kulisse und Lieblings-Spezialblase (`js/regions.js`), dazu Postkarten bis Level 500
 - Tagestauchgang: jeden Tag ein Sonderlevel mit wechselnder Regel, Stempelkalender und Monatspostkarte (`js/dive.js`)
 - Aquarium einrichten: 14 Dekostücke und Wasserfarben für Muscheln, die es nur für Siege ohne Booster gibt (`js/deco.js`)
+- Duell per Link: beide spielen genau dasselbe Level, Punkte entscheiden; alles steckt im Link, kein Server (`js/duel.js`)
 - Schillertiere: etwa in jedem 8. neuen Level schimmert ein Tier golden; gefangene bleiben dauerhaft in der Sammlung (`js/extras.js`)
 - Grafiken und Soundeffekte werden im Code erzeugt; Musik: eigene Tracks © BunnyLabs (Bubble Fish, Crystal Bubbles, Coral Garden, Moonlit Aquarium, Deep Blue Drift; Weihnachten: Schneeflocken-Bucht, Lichterglanz im Riff, Stille Nacht am Meeresgrund, Kekse und Korallen)
 - Musik und Soundeffekte getrennt ein-/ausschaltbar

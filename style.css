@@ -905,3 +905,16 @@ html.android { --sb: max(env(safe-area-inset-bottom, 0px), 12px); }
 .tabs { gap: calc(1.4 * var(--u)); }
 /* Querformat im Winter: Zeile unter dem Becken liegt auf Schnee – dunkle Schrift */
 @media (orientation: landscape) and (min-aspect-ratio: 5/4) { .xmas #screen-aquarium .aqua-stats { color: #1f4f8f; text-shadow: none; } }
+
+/* ---------- Duell ---------- */
+.daily-row { margin-bottom: calc(3 * var(--u)); }
+.daily-row .btn { flex: 1; width: auto; margin: 0; }
+#btn-dive { width: auto; margin-bottom: 0; }
+.daily-row:has(#btn-dive[hidden]):has(#btn-duel[hidden]) { display: none; }
+.du-row { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 0 calc(2 * var(--u)); margin-top: calc(3 * var(--u)); padding: calc(2.4 * var(--u)) calc(4 * var(--u)); border-radius: calc(3 * var(--u)); background: #e6f1fb; border: calc(.6 * var(--u)) solid #b9d6ee; text-align: left; }
+.du-row.best { background: linear-gradient(#fff8dc, #ffe79a); border-color: #f2b33a; }
+.du-row b { font-size: calc(5 * var(--u)); overflow: hidden; text-overflow: ellipsis; } .du-row span { font-weight: 700; font-size: calc(5 * var(--u)); }
+.du-row small { grid-column: 1 / -1; font-size: calc(3.6 * var(--u)); font-weight: 500; opacity: .85; }
+.du-name { width: 100%; margin-top: calc(3 * var(--u)); padding: calc(2.4 * var(--u)) calc(4 * var(--u)); border-radius: calc(3 * var(--u)); border: calc(.5 * var(--u)) solid #8fd3ff; background: #f4fbff; color: #1f4f8f; font: 600 max(16px, calc(4.4 * var(--u))) var(--font); text-align: center; user-select: text; -webkit-user-select: text; }
+.du-list { display: grid; gap: calc(1.4 * var(--u)); }
+.du-list button { display: flex; justify-content: space-between; padding: calc(2 * var(--u)) calc(3.4 * var(--u)); border-radius: calc(2.6 * var(--u)); background: #e6f1fb; color: #1f4f8f; font-size: calc(4 * var(--u)); font-weight: 500; }
