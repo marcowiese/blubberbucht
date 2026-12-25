@@ -1,7 +1,7 @@
 // Blubberbucht – Spiellogik
 'use strict';
 
-const APP_VERSION = '1.33.0'; // nicht von Hand ändern: tools/release.sh <version>
+const APP_VERSION = '1.34.0'; // nicht von Hand ändern: tools/release.sh <version>
 const TRAY = 5, BOWLS = 4, BOWL_PRICE = 500, BOOSTER_PRICE = 200;
 const SAVE_KEY = 'blubberbucht-v1';
 const $ = s => document.querySelector(s);
@@ -11,11 +11,11 @@ const rand = n => Math.floor(RNG() * n);
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = rand(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
 // ---------- Speicherstand ----------
-const DEFAULTS = { level: 1, boosters: { net: 1, brush: 1, shuffle: 1 }, caught: {}, aquarium: [], sound: true, music: true, vib: true, seen: 3, coins: 100, stars: {}, tutorialDone: false, daily: { last: '', streak: 0 }, specialsSeen: {}, advent: { year: 0, opened: [] }, adventShown: '', xmasSeen: {}, gold: { caught: {}, level: 0, sp: '', dry: 0, seen: false }, region: 0, dive: {}, shells: 0, shellGift: false, duels: [], duelName: '', deco: { own: [], put: {}, bg: '' } };
+const DEFAULTS = { level: 1, boosters: { net: 1, brush: 1, shuffle: 1 }, caught: {}, aquarium: [], sound: true, music: true, vib: true, seen: 3, coins: 100, stars: {}, tutorialDone: false, daily: { last: '', streak: 0 }, specialsSeen: {}, advent: { year: 0, opened: [] }, adventShown: '', xmasSeen: {}, gold: { caught: {}, level: 0, sp: '', dry: 0, seen: false }, region: 0, dive: {}, shells: 0, shellGift: false, chest: { level: 0, on: false, dry: 0, seen: false }, duels: [], duelName: '', deco: { own: [], put: {}, bg: '' } };
 // fehlende Felder ergänzen (ältere Spielstände) – immer auf einer frischen Kopie, damit DEFAULTS unverändert bleibt
 function mergeSave(s) {
   const d = structuredClone(DEFAULTS), out = { ...d, ...s };
-  for (const k of ['boosters', 'gold', 'deco']) out[k] = { ...d[k], ...(s[k] || {}) };
+  for (const k of ['boosters', 'gold', 'deco', 'chest']) out[k] = { ...d[k], ...(s[k] || {}) };
   return out;
 }
 let save = loadSave();
@@ -155,6 +155,7 @@ function relayout(iter = 140) {
 // leere Blasen entfernen -> die darüber rutschen nach
 function dropEmpty() {
   const before = G.bubbles.length;
+  G.bubbles.forEach(b => { if (b.chest && !b.items.length) chestWon(b); });
   G.bubbles = G.bubbles.filter(b => b.items.length);
   if (window.SIM) { if (G.bubbles.length !== before) relayout(); checkSpecials(); return; }
   if (G.bubbles.length !== before) checkSpecials();
@@ -482,12 +483,14 @@ function renderBoard() {
     el.style.width = el.style.height = d + 'px';
     // Spezialblasen: Aussehen und Anzeige (Zahl, Schloss, Schlüssel)
     for (const k of ['lock', 'key', 'ice', 'algae', 'pearl']) el.classList.toggle('k-' + k, b.kind === k && (k === 'key' || !b.open));
+    el.classList.toggle('k-chest', !!b.chest);
     let bx = el.querySelector('.bx');
-    const label = b.open && b.kind !== 'key' ? '' : b.kind === 'lock' ? '🔒' : b.kind === 'key' ? '🔑' : b.kind === 'ice' ? `<i>❄</i>${b.count}` : b.kind === 'algae' ? `<i>🌿</i>${b.count}` : '';
+    const label = b.chest ? `${CHEST_ICON}${b.chest}` : b.open && b.kind !== 'key' ? '' : b.kind === 'lock' ? '🔒' : b.kind === 'key' ? '🔑' : b.kind === 'ice' ? `<i>❄</i>${b.count}` : b.kind === 'algae' ? `<i>🌿</i>${b.count}` : '';
     if (label) {
       if (!bx) { bx = document.createElement('div'); bx.className = 'bx'; el.appendChild(bx); }
-      bx.innerHTML = label; bx.style.fontSize = (d * (b.kind === 'key' ? .2 : .24)) + 'px';
-      bx.classList.toggle('corner', b.kind === 'key');
+      bx.innerHTML = label; bx.style.fontSize = (d * (b.chest ? .14 : b.kind === 'key' ? .2 : .24)) + 'px';
+      bx.classList.toggle('corner', b.kind === 'key' || !!b.chest);
+      bx.classList.toggle('chest', !!b.chest);
     } else if (bx) bx.remove();
     // Jedes Tier behält seinen Platz in der Blase – nichts rückt nach, wenn eines herausgenommen wird
     const pos = POS[b.cap] || POS[3];
@@ -734,6 +737,7 @@ function pick(uid) {
   if (burst && b.kind === 'key') G.keyRect = burst;          // für den fliegenden Schlüssel
   commit(() => {
     b.items.splice(b.items.indexOf(uid), 1);
+    chestTick();
     onFishTaken(b);
     if (bw) { bw.items.push(uid); if (bw.items.length === 3) completeBowl(bw); }
     else trayInsert(uid);
@@ -953,7 +957,7 @@ function startLevel(L, mode = null) {
     relayout(800);                     // Starthaufen einmal komplett „setzen“ lassen …
     assignSpecials(L, mode ? mode.specials || [] : null);
     RNG = Math.random;
-    if (!mode) assignGold(L);
+    if (!mode) { assignGold(L); assignChest(L); }
     if (!window.SIM) {
       // … und gestaffelt hineinfallen: untere Blasen zuerst, jede mit eigener Verzögerung, Höhe, Tempo und Seitenschwung
       const t0 = performance.now();
@@ -990,6 +994,7 @@ function startLevel(L, mode = null) {
       }, 2500);
     }
     goldIntro();
+    chestIntro();
     const u = unlockedCount(L);
     const kinds = [...new Set(G.bubbles.map(b => b.kind === 'key' ? 'lock' : b.kind).filter(Boolean))];
     const newKind = kinds.find(k => !(save.specialsSeen || {})[k]);
@@ -1059,6 +1064,7 @@ function winLevel() {
     <p>${G.total} Tiere sortiert – neue Bewohner für dein Aquarium:</p>
     <div class="mini-row">${species.map(s => `<div>${creatureSVG(s)}</div>`).join('')}</div>
     ${G.goldWon ? goldReward(G.goldWon) : ''}
+    ${G.chestWon ? `<div class="reward coins">${CHEST_ICON}<span>+${CHEST_COINS} aus der Truhe</span></div>` : ''}
     ${reward}
     <button class="btn green" data-act="next">Weiter</button>
     <button class="btn ghost" data-act="map">Levelkarte</button>`, {
@@ -1348,7 +1354,7 @@ function openDev(back) {
     ${xmasOn() ? `<div class="devrow"><label>Advent</label><input id="dev-advent" type="number" min="0" max="31" value="${devAdventDay || adventDay()}" inputmode="numeric">
       <button class="btn blue" data-act="advent">Tag setzen</button></div>
       <button class="btn ghost" data-act="adventreset">Adventskalender zurücksetzen</button>` : ''}
-    <button class="btn blue" data-act="gold">Schillertier im nächsten Level</button>
+    <div class="devrow two"><button class="btn blue" data-act="gold">Schillertier</button><button class="btn blue" data-act="chest">Schatztruhe</button></div>
     <div class="devrow two"><button class="btn ghost" data-act="tut">Tutorial zurücksetzen</button><button class="btn ghost" data-act="daily">Tagesbonus zurücksetzen</button></div>
     <button class="btn ghost" data-act="back">Zurück</button>
     <button class="btn link" data-act="off">Entwicklermodus ausschalten</button>`, {
@@ -1369,6 +1375,7 @@ function openDev(back) {
     },
     lose: () => { hideModal(); G.over = true; loseLevel(G.timed ? 'time' : 'tray'); },
     bowls: () => { hideModal(); commit(() => { G.bowls.forEach(w => w.locked = false); settle(); }); afterChange(); },
+    chest: () => { devChest = true; toast('Im nächsten Level gibt es eine Schatztruhe'); },
     gold: () => { devGold = true; toast('Im nächsten Level schwimmt ein Schillertier mit'); },
     tut: () => { save.tutorialDone = false; persist(); toast('Tutorial startet beim nächsten Level 1'); },
     daily: () => { save.daily = { last: '', streak: 0 }; persist(); toast('Tagesbonus kommt beim nächsten Menü-Aufruf'); },

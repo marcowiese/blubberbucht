@@ -24,6 +24,7 @@ Ein entspanntes Unterwasser-Sortierpuzzle für Smartphone und Tablet – direkt 
 ## Weiteres
 - Endlose, automatisch erzeugte Level mit steigender Schwierigkeit, Zeit-Challenges in jedem 6. Level
 - 35 Arten zum Entdecken, eigenes Aquarium mit allen gesammelten Tieren
+- Schatztruhen: etwa in jedem 5. neuen Level; wer die Blase innerhalb von 15 Zügen leert, bekommt 25 Münzen (`js/extras.js`)
 - Reviere: alle 50 Level eine neue Gegend mit eigenen Farben, Kulisse und Lieblings-Spezialblase (`js/regions.js`), dazu Postkarten bis Level 500
 - Tagestauchgang: jeden Tag ein Sonderlevel mit wechselnder Regel, Stempelkalender und Monatspostkarte (`js/dive.js`)
 - Aquarium einrichten: 14 Dekostücke und Wasserfarben für Muscheln, die es nur für Siege ohne Booster gibt (`js/deco.js`)

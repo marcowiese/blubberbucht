@@ -63,3 +63,56 @@ function goldAlbum() {
       return `<div class="acard ${k ? 'gd' : 'locked'}">${k ? goldArt(s.id) : creatureSVG(s.id)}<b>${known ? s.name : '???'}</b><small>${k ? k + '× gefangen' : 'fehlt noch'}</small></div>`;
     }).join('');
 }
+
+// ---------- Schatztruhe: Blase rechtzeitig leeren = Münzen ----------
+// Nur im neuesten Level, im Schnitt etwa in jedem 5. (Chance 1:6, spätestens nach 9 ohne). Der Zähler läuft erst, wenn die Blase im Spiel ist.
+// Je Level einmal ausgelost: Neustarten bringt weder eine neue noch eine zweite Truhe.
+const CHEST_CHANCE = 1 / 6, CHEST_MAX_DRY = 9, CHEST_FROM = 15, CHEST_MOVES = 15, CHEST_COINS = 25;
+const CHEST_ICON = `<svg class="chest-i" viewBox="0 0 100 100" aria-hidden="true">${DECO_BY_ID.truhe.svg}</svg>`;
+let devChest = false;
+function assignChest(L) {
+  if (window.SIM) return;
+  const c = save.chest;
+  let on = devChest; devChest = false;
+  if (!on && L === save.level && L >= CHEST_FROM) {
+    if (c.level !== L) {
+      c.on = !c.seen || c.dry >= CHEST_MAX_DRY || Math.random() < CHEST_CHANCE;
+      c.level = L; c.dry = c.on ? 0 : c.dry + 1;
+      persist();
+    }
+    on = c.on;
+  }
+  if (!on) return;
+  // nicht ganz unten (sonst sofort dran) und nicht erst am Schluss; keine Spezialblase
+  const order = [...G.bubbles].sort((a, b) => b.y - a.y).slice(2, -3).filter(b => !b.kind && b.cap >= 3);
+  const b = order[rand(Math.min(8, order.length))];
+  if (b) { b.chest = CHEST_MOVES; G.chestIn = true; }
+}
+// nach jedem Zug: Truhen im Spiel zählen herunter; bei 0 bleibt eine ganz normale Blase übrig
+function chestTick() {
+  for (const b of G.bubbles) if (b.chest && b.items.length && !isBlocked(b) && --b.chest === 0) { toast('Die Schatztruhe ist zugeschnappt.'); Sfx.error(); }
+}
+function chestWon(b) {
+  b.chest = 0;
+  if (window.SIM) return;
+  save.coins += CHEST_COINS; G.chestWon = true;
+  if (save.chest.level === G.level) save.chest.on = false;
+  persist(); renderCoins(); vib(30);
+  const el = document.querySelector(`[data-b="${b.id}"]`);
+  if (el) sparkleAt(el.getBoundingClientRect(), 30);
+  setTimeout(() => Sfx.match(), 200);
+  toast(`Schatztruhe geöffnet: +${CHEST_COINS} Münzen!`);
+}
+function chestIntro() {
+  if (!G.chestIn || save.chest.seen) return;
+  const lvl = G;
+  setTimeout(() => queueInfo(() => {
+    if (G !== lvl || G.over) return;
+    save.chest.seen = true; persist();
+    showModal(`<div class="ribbon orange">Eine Schatztruhe!</div>
+      <div class="deco-big">${CHEST_ICON}</div>
+      <p>In einer Blase steckt eine Truhe. Leere die Blase, bevor der Zähler abläuft, dann bekommst du <b>${CHEST_COINS} Münzen</b>.</p>
+      <p class="small">Du hast ${CHEST_MOVES} Züge, sobald die Blase im Spiel ist. Klappt es nicht, passiert nichts Schlimmes.</p>
+      <button class="btn green" data-act="close">Alles klar!</button>`, { close: hideModal });
+  }), 2800);
+}
