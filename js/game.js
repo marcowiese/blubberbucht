@@ -1,7 +1,7 @@
 // Blubberbucht – Spiellogik
 'use strict';
 
-const APP_VERSION = '1.34.0'; // nicht von Hand ändern: tools/release.sh <version>
+const APP_VERSION = '1.34.1'; // nicht von Hand ändern: tools/release.sh <version>
 const TRAY = 5, BOWLS = 4, BOWL_PRICE = 500, BOOSTER_PRICE = 200;
 const SAVE_KEY = 'blubberbucht-v1';
 const $ = s => document.querySelector(s);
@@ -313,15 +313,23 @@ function physFrame(now) {
   phys.raf = 0;
   if (!G || $('#screen-game').hidden) return;
   const dt = Math.min(.04, Math.max(.001, (now - phys.last) / 1000));
-  phys.last = now; phys.run += dt;
-  let awake = 0;
-  for (let i = 0; i < 3; i++) awake = physStep(dt / 3);
+  phys.last = now;
+  const go = physAdvance(dt);
   applyPositions(true);
   checkSpecials();                       // Perle hat den Boden erreicht?
-  // Sicherheitsnetz: spätestens nach 5 s Bewegung ist alles in Ruhe (gerechnete Zeit – sonst bleiben Blasen in der Luft
-  // hängen, wenn man kurz nach dem Levelstart die App wechselt)
-  if (awake > 0 && phys.run < 5) phys.raf = requestAnimationFrame(physFrame);
+  if (go) phys.raf = requestAnimationFrame(physFrame);
   else { G.bubbles.forEach(b => { b.sleep = true; b.vx = 0; b.vy = 0; }); applyPositions(); }
+}
+// Ein Bild weiterrechnen; true = es bewegt sich noch etwas
+function physAdvance(dt) {
+  phys.run += dt;
+  // immer gleich feine Schritte: bei 30 Bildern/s (Stromsparmodus) sonst zu grob -> Blasen sinken ineinander
+  const n = Math.max(3, Math.round(dt * 180));
+  let awake = 0;
+  for (let i = 0; i < n; i++) awake = physStep(dt / n);
+  // Sicherheitsnetz: nach 5 s Bewegung ist alles in Ruhe (gerechnete Zeit – sonst bleiben Blasen in der Luft hängen, wenn
+  // man kurz nach dem Levelstart die App wechselt). Stecken noch zwei Blasen ineinander, dürfen sie sich erst trennen.
+  return awake > 0 && (phys.run < 5 || (phys.run < 10 && G.bubbles.some(b => b.pen > 1.5)));
 }
 function physStep(dt) {
   const B = G.bubbles, H = G.H, n = B.length, drag = Math.exp(-1.5 * dt), e = .26;
@@ -355,8 +363,9 @@ function physStep(dt) {
         const deep = min - d > 3;
         if (deep && a.sleep) { a.sleep = false; a.still = 0; a.anc = null; }
         if (deep && b.sleep) { b.sleep = false; b.still = 0; b.anc = null; }
-        // Masse ~ Fläche; schlafende Blasen wirken wie fest
-        const wa = a.sleep ? 0 : 1 / (a.r * a.r), wb = b.sleep ? 0 : 1 / (b.r * b.r), w = wa + wb;
+        // Masse ~ Fläche; schlafende Blasen wirken wie fest. Die untere Blase hält stärker dagegen,
+        // sonst drückt eine große Blase eine kleine einfach unter sich in den Boden
+        const wa = a.sleep ? 0 : (1 - .6 * Math.max(0, -ny)) / (a.r * a.r), wb = b.sleep ? 0 : (1 - .6 * Math.max(0, ny)) / (b.r * b.r), w = wa + wb;
         if (!w) continue;
         const pen = min - d;
         if (pen > a.pen) a.pen = pen;
