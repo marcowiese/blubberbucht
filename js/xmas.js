@@ -2,7 +2,7 @@
 // Ein- und Ausschalten: XMAS = true / false (dann ist alles wieder wie vorher)
 'use strict';
 
-const XMAS = true;
+const XMAS = false;
 if (XMAS) document.documentElement.classList.add('xmas');
 
 // ---------- Weihnachtsmützen für alle Tiere ----------
@@ -106,7 +106,7 @@ function drawTreeJelly(s) {
   d += eye(42, 47, 6.6, 0) + eye(58, 47, 6.6, 0) + smile(45, 56, 10) + cheek(36, 56) + cheek(64, 56);
   return d;
 }
-function drawPenguin(s) {
+function drawPenguin(s, bare) {       // bare = ohne Schal und Mütze
   const c = s.body, o = shade(c, -.45), g = `g-${s.id}`;
   let d = `<defs>${grad(g, c)}</defs>`;
   d += `<ellipse cx="40" cy="90" rx="8" ry="4" fill="#ff9f2e" stroke="#c26a00" stroke-width="1.4"/><ellipse cx="60" cy="90" rx="8" ry="4" fill="#ff9f2e" stroke="#c26a00" stroke-width="1.4"/>`;
@@ -115,6 +115,7 @@ function drawPenguin(s) {
   d += `<ellipse cx="50" cy="66" rx="18" ry="21" fill="#fbfdff"/><ellipse cx="50" cy="43" rx="17" ry="12" fill="#fbfdff"/>`;
   d += eye(42, 41, 6.6, 0) + eye(58, 41, 6.6, 0) + cheek(36, 50) + cheek(64, 50);
   d += `<path d="M45 48 L55 48 L50 55 Z" fill="#ff9f2e" stroke="#c26a00" stroke-width="1.3" stroke-linejoin="round"/>`;
+  if (bare) return d;
   // Schal
   d += `<path d="M28 58 Q50 68 72 58" fill="none" stroke="#1d7a44" stroke-width="8" stroke-linecap="round"/><path d="M28 58 Q50 68 72 58" fill="none" stroke="#2fae6e" stroke-width="5.6" stroke-linecap="round" stroke-dasharray="6 4"/>`;
   d += `<path d="M60 62 l5 14 l6 -2 l-4 -14" fill="#2fae6e" stroke="#1d7a44" stroke-width="1.5" stroke-linejoin="round"/>`;
@@ -150,13 +151,13 @@ function drawCandySeahorse(s) {
 }
 
 const XMAS_SPECIES = [
-  { id: 'flocke',   name: 'Flocke',              kind: 'x_snowpuffer', body: '#f2f7ff', xmas: true },
-  { id: 'renni',    name: 'Rentierfisch Renni',  kind: 'x_reindeer', shape: 'round', body: '#b47a46', fin: '#e8c08a', pat: 'none', pc: '#000', xmas: true },
-  { id: 'lebi',     name: 'Lebkuchen-Lebi',      kind: 'x_gingerstar', body: '#c27a3a', xmas: true },
-  { id: 'tanni',    name: 'Tanni Tannenqualle',  kind: 'x_treejelly', body: '#3fbf6a', xmas: true },
-  { id: 'pingo',    name: 'Pinguin Pingo',       kind: 'x_penguin', body: '#3a4566', xmas: true },
-  { id: 'paul',     name: 'Päckchen-Paul',       kind: 'x_giftcrab', body: '#ff7a4a', xmas: true },
-  { id: 'zuckerli', name: 'Zuckerli',            kind: 'x_candyhorse', body: '#fff4f4', xmas: true },
+  { id: 'flocke',   name: 'Flocke',              kind: 'x_snowpuffer', body: '#f2f7ff', season: true },
+  { id: 'renni',    name: 'Rentierfisch Renni',  kind: 'x_reindeer', shape: 'round', body: '#b47a46', fin: '#e8c08a', pat: 'none', pc: '#000', season: true },
+  { id: 'lebi',     name: 'Lebkuchen-Lebi',      kind: 'x_gingerstar', body: '#c27a3a', season: true },
+  { id: 'tanni',    name: 'Tanni Tannenqualle',  kind: 'x_treejelly', body: '#3fbf6a', season: true },
+  { id: 'pingo',    name: 'Pinguin Pingo',       kind: 'x_penguin', body: '#3a4566', season: true },
+  { id: 'paul',     name: 'Päckchen-Paul',       kind: 'x_giftcrab', body: '#ff7a4a', season: true },
+  { id: 'zuckerli', name: 'Zuckerli',            kind: 'x_candyhorse', body: '#fff4f4', season: true },
 ];
 Object.assign(DRAWERS, {
   x_snowpuffer: drawSnowPuffer, x_reindeer: drawReindeerFish, x_gingerstar: drawGingerStar, x_treejelly: drawTreeJelly,

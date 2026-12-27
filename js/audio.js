@@ -218,6 +218,8 @@ const Sfx = (() => {
     },
     // Verloren: sanft absteigend statt „Fehler-Tröte“
     lose() { [71, 67, 64, 62].forEach((m, i) => chime(m, i * .16, .07, 1.3, .3)); swell([50, 57, 62], .3, .02, 1.8); },
+    // Feuerwerk: leises Knistern
+    crackle() { noise(.16, { f1: 700, f2: 250, q: .7, vol: .05 }); for (let i = 0; i < 6; i++) noise(.02, { f1: 5200, f2: 3800, q: 1, vol: .018, delay: .1 + i * .045 + Math.random() * .03 }); },
     booster() { noise(.4, { f1: 400, f2: 4000, q: 2, vol: .12 }); sweep(400, 1600, .35, { vol: .08, delay: .05 }); },
     error() { sweep(220, 160, .14, { type: 'triangle', vol: .12 }); },
     click() { sweep(900, 1300, .04, { vol: .1 }); },

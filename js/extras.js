@@ -9,7 +9,7 @@ let devGold = false;
 const goldKinds = () => SPECIES.filter(s => save.gold.caught[s.id]).length;
 function assignGold(L) {
   if (window.SIM) return;
-  const g = save.gold, normal = G.species.filter(id => !SPECIES_BY_ID[id].xmas);
+  const g = save.gold, normal = G.species.filter(id => !SPECIES_BY_ID[id].season);
   const choose = () => { const fresh = normal.filter(id => !g.caught[id]), from = fresh.length ? fresh : normal; return from[rand(from.length)] || ''; };
   let sp = '';
   if (devGold) { devGold = false; sp = choose(); }

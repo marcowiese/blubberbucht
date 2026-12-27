@@ -1,7 +1,7 @@
 // Blubberbucht – Spiellogik
 'use strict';
 
-const APP_VERSION = '1.34.2'; // nicht von Hand ändern: tools/release.sh <version>
+const APP_VERSION = '1.35.0'; // nicht von Hand ändern: tools/release.sh <version>
 const TRAY = 5, BOWLS = 4, BOWL_PRICE = 500, BOOSTER_PRICE = 200;
 const SAVE_KEY = 'blubberbucht-v1';
 const $ = s => document.querySelector(s);
@@ -11,11 +11,11 @@ const rand = n => Math.floor(RNG() * n);
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = rand(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
 // ---------- Speicherstand ----------
-const DEFAULTS = { level: 1, boosters: { net: 1, brush: 1, shuffle: 1 }, caught: {}, aquarium: [], sound: true, music: true, vib: true, seen: 3, coins: 100, stars: {}, tutorialDone: false, daily: { last: '', streak: 0 }, specialsSeen: {}, advent: { year: 0, opened: [] }, adventShown: '', xmasSeen: {}, gold: { caught: {}, level: 0, sp: '', dry: 0, seen: false }, region: 0, dive: {}, shells: 0, shellGift: false, chest: { level: 0, on: false, dry: 0, seen: false }, duels: [], duelName: '', deco: { own: [], put: {}, bg: '' } };
+const DEFAULTS = { level: 1, boosters: { net: 1, brush: 1, shuffle: 1 }, caught: {}, aquarium: [], sound: true, music: true, vib: true, seen: 3, coins: 100, stars: {}, tutorialDone: false, daily: { last: '', streak: 0 }, specialsSeen: {}, advent: { year: 0, opened: [] }, nye: { cookie: '', greeted: 0, snap: null, card: '' }, adventShown: '', xmasSeen: {}, gold: { caught: {}, level: 0, sp: '', dry: 0, seen: false }, region: 0, dive: {}, shells: 0, shellGift: false, chest: { level: 0, on: false, dry: 0, seen: false }, duels: [], duelName: '', deco: { own: [], put: {}, bg: '' } };
 // fehlende Felder ergänzen (ältere Spielstände) – immer auf einer frischen Kopie, damit DEFAULTS unverändert bleibt
 function mergeSave(s) {
   const d = structuredClone(DEFAULTS), out = { ...d, ...s };
-  for (const k of ['boosters', 'gold', 'deco', 'chest']) out[k] = { ...d[k], ...(s[k] || {}) };
+  for (const k of ['boosters', 'gold', 'deco', 'chest', 'nye']) out[k] = { ...d[k], ...(s[k] || {}) };
   return out;
 }
 let save = loadSave();
@@ -89,8 +89,8 @@ function genLevel(L, mode = null) {
   const unlocked = SPECIES.slice(0, mode?.pool || unlockedCount(L)).map(s => s.id);
   const newest = unlocked[unlocked.length - 1];
   const chosen = [newest, ...shuffle(unlocked.filter(s => s !== newest))].slice(0, Math.min(p.S, T));
-  // Weihnachtszeit: eine Weihnachtsart ersetzt eine ältere Art (gleiche Artenzahl -> gleiche Schwierigkeit); reihum je Level
-  if (xmasOn() && !mode?.seed && chosen.length >= 2) chosen[chosen.length - 1] = XMAS_SPECIES[(L - 1) % XMAS_SPECIES.length].id;
+  // Weihnachten/Silvester: ein Saisontier ersetzt eine ältere Art (gleiche Artenzahl -> gleiche Schwierigkeit); reihum je Level
+  if (SEASON.list.length && !mode?.seed && chosen.length >= 2) chosen[chosen.length - 1] = SEASON.list[(L - 1) % SEASON.list.length].id;
   const list = [];
   for (let t = 0; t < T; t++) { const sp = chosen[t % chosen.length]; list.push(sp, sp, sp); }
   shuffle(list);
@@ -997,18 +997,18 @@ function startLevel(L, mode = null) {
     startTimer();
     if (mode) { mode.intro?.(); return; }
     if (L === 1 && !save.tutorialDone) setTimeout(tutStart, 1800);
-    // Weihnachtstier vorstellen – nach einem anderen Hinweis (neue Art, schweres Level …) statt ihn zu ersetzen
-    const xs = xmasOn() && !(L === 1 && !save.tutorialDone) && G.species.map(id => SPECIES_BY_ID[id]).find(sp => sp.xmas && !(save.xmasSeen || {})[sp.id]);
+    // Saisontier vorstellen – nach einem anderen Hinweis (neue Art, schweres Level …) statt ihn zu ersetzen
+    const xs = SEASON.list.length && !(L === 1 && !save.tutorialDone) && G.species.map(id => SPECIES_BY_ID[id]).find(sp => sp.season && !(save.xmasSeen || {})[sp.id]);
     if (xs) {
       const lvl = G;
       setTimeout(() => {
         const show = () => {
           if (G !== lvl) return;
           save.xmasSeen = { ...(save.xmasSeen || {}), [xs.id]: true }; persist();
-          showModal(`<div class="ribbon xred">🎄 Weihnachtstier!</div>
+          showModal(`<div class="ribbon ${XMAS ? 'xred' : 'gold'}">${SEASON.icon} ${SEASON.title}!</div>
             <div class="hero-cr">${creatureSVG(xs.id)}</div>
             <h2>${xs.name}</h2>
-            <p>${xs.name} schwimmt nur in der Weihnachtszeit mit – fang es, solange es da ist!</p>
+            <p>${xs.name} ${SEASON.text} – fang es, solange es da ist!</p>
             <button class="btn green" data-act="close">Los geht's!</button>`, { close: hideModal });
         };
         queueInfo(show);
@@ -1076,6 +1076,8 @@ function winLevel() {
   }
   if (!replay && starsWon === 3) reward += earnShells(1 + G.tier);
   persist();
+  const nyeNew = earnNyeCard();
+  reviewSnap();
   const newCard = replay ? -1 : POSTCARDS.findIndex(pc => pc.level === L);
   const species = [...new Set(Object.values(G.cr).map(c => c.sp))];
   const stars = G.usedBoosters === 0 ? 3 : G.usedBoosters <= 2 ? 2 : 1;
@@ -1089,8 +1091,12 @@ function winLevel() {
     ${reward}
     <button class="btn green" data-act="next">Weiter</button>
     <button class="btn ghost" data-act="map">Levelkarte</button>`, {
-    next: () => newCard >= 0 ? showPostcard(newCard, true, () => startLevel(L + 1)) : startLevel(L + 1),
-    map: () => { hideModal(); openMap(); },
+    next: () => {
+      const go = () => startLevel(L + 1), cards = [...(nyeNew ? [nyeCard()] : []), ...(newCard >= 0 ? [newCard] : [])];
+      const step = () => cards.length ? showPostcard(cards.shift(), true, step) : go();
+      step();
+    },
+    map: () => nyeNew ? showPostcard(nyeCard(), true, () => { hideModal(); openMap(); }) : (hideModal(), openMap()),
     aqua: () => { hideModal(); openAquarium(); },
   });
 }
@@ -1131,6 +1137,7 @@ function loseLevel(reason) {
 }
 
 function confetti() {
+  if (NYE) { partyFireworks(); return; }
   const cols = ['#ffd23a', '#ff6fb5', '#3c7cff', '#6fe0a0', '#ff7a3d', '#a271ff'];
   for (let i = 0; i < 60; i++) {
     const c = document.createElement('div');
@@ -1375,6 +1382,8 @@ function openDev(back) {
     ${xmasOn() ? `<div class="devrow"><label>Advent</label><input id="dev-advent" type="number" min="0" max="31" value="${devAdventDay || adventDay()}" inputmode="numeric">
       <button class="btn blue" data-act="advent">Tag setzen</button></div>
       <button class="btn ghost" data-act="adventreset">Adventskalender zurücksetzen</button>` : ''}
+    <div class="devrow two"><button class="btn blue" data-act="nye1">Uhr: 31.12., 23:59:30</button><button class="btn blue" data-act="nye2">Uhr: 7. Januar</button></div>
+    ${NYE_SHIFT ? '<button class="btn orange" data-act="nye0">Echte Uhrzeit</button>' : ''}
     <div class="devrow two"><button class="btn blue" data-act="gold">Schillertier</button><button class="btn blue" data-act="chest">Schatztruhe</button></div>
     <div class="devrow two"><button class="btn ghost" data-act="tut">Tutorial zurücksetzen</button><button class="btn ghost" data-act="daily">Tagesbonus zurücksetzen</button></div>
     <button class="btn ghost" data-act="back">Zurück</button>
@@ -1388,7 +1397,7 @@ function openDev(back) {
     coins: () => { save.coins = clamp(parseInt($('#dev-coins').value) || 0, 0, 999999); persist(); renderCoins(); toast(`Münzen: ${save.coins}`); },
     shells: () => { save.shells += 50; persist(); toast(`Muscheln: ${save.shells}`); },
     boosters: () => { for (const k of ['net', 'brush', 'shuffle']) save.boosters[k] = (save.boosters[k] || 0) + 5; persist(); if (G) renderHUD(); toast('+5 Booster'); },
-    unlock: () => { save.seen = SPECIES.length; SPECIES.forEach(sp => save.caught[sp.id] = Math.max(save.caught[sp.id] || 0, 3)); if (xmasOn()) XMAS_SPECIES.forEach(sp => { save.caught[sp.id] = Math.max(save.caught[sp.id] || 0, 3); save.xmasSeen = { ...(save.xmasSeen || {}), [sp.id]: true }; }); persist(); toast('Alle Arten freigeschaltet'); },
+    unlock: () => { save.seen = SPECIES.length; SPECIES.forEach(sp => save.caught[sp.id] = Math.max(save.caught[sp.id] || 0, 3)); SEASON.list.forEach(sp => { save.caught[sp.id] = Math.max(save.caught[sp.id] || 0, 3); save.xmasSeen = { ...(save.xmasSeen || {}), [sp.id]: true }; }); persist(); toast('Alle Arten freigeschaltet'); },
     win: () => {
       hideModal();
       commit(() => { G.bubbles.forEach(b => b.items = []); G.tray = []; G.stash = []; G.bowls.forEach(w => { w.items = []; w.completing = false; }); G.pending = 0; G.collected = G.total; });
@@ -1396,6 +1405,7 @@ function openDev(back) {
     },
     lose: () => { hideModal(); G.over = true; loseLevel(G.timed ? 'time' : 'tray'); },
     bowls: () => { hideModal(); commit(() => { G.bowls.forEach(w => w.locked = false); settle(); }); afterChange(); },
+    nye0: () => nyeSetClock(0), nye1: () => nyeSetClock(NEW_YEAR - 30000), nye2: () => nyeSetClock(+NYE_END + 36e5),
     chest: () => { devChest = true; toast('Im nächsten Level gibt es eine Schatztruhe'); },
     gold: () => { devGold = true; toast('Im nächsten Level schwimmt ein Schillertier mit'); },
     tut: () => { save.tutorialDone = false; persist(); toast('Tutorial startet beim nächsten Level 1'); },
@@ -1568,6 +1578,7 @@ function openMap() {
 function showScreen(name) {
   if (TUT.step) { TUT.step = 0; $('#tut')?.remove(); }
   document.querySelectorAll('.screen').forEach(s => s.hidden = s.id !== 'screen-' + name);
+  document.documentElement.dataset.screen = name;
 }
 // Startmenü an niedrige Bildschirme anpassen: passt nicht alles hinein, wird die Tiergruppe in der Mitte kleiner
 // (statt dass das Logo unter Münzen/Zahnrad rutscht oder die Versionsnummer die Knöpfe überdeckt)
@@ -1594,6 +1605,7 @@ function openMenu() {
   setRegion(save.level);
   showScreen('menu');
   renderAdventBtn();
+  renderNyeMenu(); reviewSnap();
   renderDiveBtn();
   $('#btn-duel').hidden = save.level < DUEL_FROM;
   fitMenu();
@@ -1733,8 +1745,8 @@ function openAquarium() {
   }).join('') + goldSwimmers() : `<p class="tank-empty">Noch leer – sammle Tiere im Spiel!</p>`;
   const shown = Object.keys(save.caught).filter(id => SPECIES_BY_ID[id]);
   const total = shown.reduce((a, id) => a + save.caught[id], 0);
-  const normal = shown.filter(id => !SPECIES_BY_ID[id].xmas).length;
-  const xm = xmasOn() ? ` · 🎄 ${shown.length - normal}/${XMAS_SPECIES.length}` : '';
+  const normal = shown.filter(id => !SPECIES_BY_ID[id].season).length;
+  const xm = SEASON.list.length ? ` · ${SEASON.icon} ${shown.length - normal}/${SEASON.list.length}` : '';
   $('#aqua-stats').textContent = `${total} Tiere gesammelt · ${normal}/${SPECIES.length} Arten${xm}`;
   renderAlbum();
 }
@@ -1751,15 +1763,15 @@ function renderAlbum() {
       const open = save.level > pc.level;
       return `<button class="pcard ${open ? '' : 'locked'}" data-pc="${i}" ${open ? '' : 'disabled'}>${postcardSVG(pc)}
         <b>${open ? pc.title : `Ab Level ${pc.level}`}</b>${open ? `<small>🏆 Erobert in Level ${pc.level}</small>` : '<i>🔒</i>'}</button>`;
-    }).join('') + diveCards().map(pc => `<button class="pcard" data-dive="${pc.month}">${postcardSVG(pc)}<b>${pc.title}</b><small>🏆 ${pc.won}</small></button>`).join('') + `<p class="pc-more">Weitere Postkarten folgen …</p>`;
+    }).join('') + (nyeSt().card ? (pc => `<button class="pcard" data-nye="1">${postcardSVG(pc)}<b>${pc.title}</b><small>🏆 ${pc.won}</small></button>`)(nyeCard()) : '') + diveCards().map(pc => `<button class="pcard" data-dive="${pc.month}">${postcardSVG(pc)}<b>${pc.title}</b><small>🏆 ${pc.won}</small></button>`).join('') + `<p class="pc-more">Weitere Postkarten folgen …</p>`;
     return;
   }
   const card = (s, known, cls = '') => {
     const n = save.caught[s.id] || 0;
     return `<div class="acard ${cls} ${n ? '' : 'locked'}">${creatureSVG(s.id)}<b>${known || n ? s.name : '???'}</b><small>${n ? n + '× gefangen' : known ? 'noch nicht gefangen' : 'unentdeckt'}</small></div>`;
   };
-  const xm = xmasOn() ? `<h3 class="album-h">🎄 Weihnachtstiere – nur in der Weihnachtszeit</h3>`
-    + XMAS_SPECIES.map(s => card(s, (save.xmasSeen || {})[s.id], 'xm')).join('') + `<h3 class="album-h">Meeresbewohner</h3>` : '';
+  const xm = SEASON.list.length ? `<h3 class="album-h">${SEASON.icon} ${SEASON.head}</h3>`
+    + SEASON.list.map(s => card(s, (save.xmasSeen || {})[s.id], 'xm')).join('') + `<h3 class="album-h">Meeresbewohner</h3>` : '';
   al.innerHTML = xm + SPECIES.map((s, i) => card(s, i < save.seen)).join('');
 }
 
@@ -1817,8 +1829,9 @@ function init() {
   });
   $('#btn-aqua-back').addEventListener('click', () => { Sfx.click(); openMenu(); });
   document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => { Sfx.click(); albumTab = t.dataset.tab; renderAlbum(); }));
-  $('#album').addEventListener('click', e => { const c = e.target.closest('.pcard:not([disabled])'); if (c) { Sfx.click(); showPostcard(c.dataset.dive ? diveCard(c.dataset.dive) : +c.dataset.pc); } });
+  $('#album').addEventListener('click', e => { const c = e.target.closest('.pcard:not([disabled])'); if (c) { Sfx.click(); showPostcard(c.dataset.nye ? nyeCard() : c.dataset.dive ? diveCard(c.dataset.dive) : +c.dataset.pc); } });
   initDeco();
+  initNye();
   $('#btn-aqua-play').addEventListener('click', () => { Sfx.click(); startLevel(save.level); });
   document.querySelectorAll('.btn-settings').forEach(b => b.addEventListener('click', () => { Sfx.click(); openSettings(); }));
   $('#btn-help').addEventListener('click', () => {
