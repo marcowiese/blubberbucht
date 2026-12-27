@@ -1,7 +1,7 @@
 // Blubberbucht – Spiellogik
 'use strict';
 
-const APP_VERSION = '1.34.1'; // nicht von Hand ändern: tools/release.sh <version>
+const APP_VERSION = '1.34.2'; // nicht von Hand ändern: tools/release.sh <version>
 const TRAY = 5, BOWLS = 4, BOWL_PRICE = 500, BOOSTER_PRICE = 200;
 const SAVE_KEY = 'blubberbucht-v1';
 const $ = s => document.querySelector(s);
@@ -123,7 +123,8 @@ function isBlocked(b) {
     const p = pos[G.cr[u].slot] || pos[i] || POS[3][i];
     top = Math.min(top, b.y - b.r + (p[1] - p[2] * .17) * 2 * b.r);   // Tier muss nur zu ca. zwei Dritteln sichtbar sein
   });
-  return top < -.3;
+  // war die Blase schon im Spiel, wird sie erst wieder inaktiv, wenn sie deutlich nach oben gedrückt wird (kein Flackern)
+  return top < (b.live ? -4 : -.3);
 }
 // Schwerkraft: Blasen jeder Spalte liegen von unten nach oben aufeinander
 // Physik statt fester Spalten: Schwerkraft zieht alle Blasen nach unten, überlappende Blasen schieben
@@ -507,6 +508,7 @@ function renderBoard() {
     b.items.forEach((u, i) => {
       let c = crs.get(u);
       if (!c) { el.insertAdjacentHTML('beforeend', crHTML(u)); c = el.lastElementChild; }
+      c.style.animationDelay = -(G.cr[u].slot % 3) + 's';      // fester Schaukel-Takt je Platz, auch wenn ein Nachbar wegfällt
       crs.delete(u);
       const p = pos[G.cr[u].slot] || pos[i] || POS[3][i];
       Object.assign(c.style, { left: p[0] * 100 + '%', top: p[1] * 100 + '%', width: p[2] * 100 + '%' });
@@ -523,9 +525,11 @@ function applyPositions(live) {   // live = Physik läuft noch -> nicht runden
   for (const b of G.bubbles) {
     const el = stage.querySelector(`[data-b="${b.id}"]`);
     if (!el) continue;
-    const hidden = b.y + b.r < 1.5;
+    // einmal gezeigte Blasen nie wieder ausblenden – rutschen sie nach oben hinaus, schneidet der Spielfeldrand sie ab
+    const hidden = !el._shown && b.y + b.r < 1.5;
     el.style.display = hidden ? 'none' : '';
     if (hidden) continue;
+    el._shown = true;
     // Bewegt sich die Blase, stufenlos zeichnen (sonst ruckelt sie Pixel für Pixel); ruht sie, auf ganze Pixel setzen.
     // Winzige Änderungen (≤ 1/2 Pixel) gar nicht erst zeichnen – das verhindert Mini-Zittern.
     let px = (b.x - b.r) * s, py = (b.y - b.r) * s;
@@ -537,7 +541,9 @@ function applyPositions(live) {   // live = Physik läuft noch -> nicht runden
       el._px = px; el._py = py;
       el.style.transform = `translate3d(${px.toFixed(2)}px, ${py.toFixed(2)}px, 0)`;
     }
-    el.classList.toggle('peek', isBlocked(b));
+    const blocked = isBlocked(b);
+    if (!blocked) b.live = true;
+    el.classList.toggle('peek', blocked);
   }
 }
 function renderBowls() {
@@ -584,11 +590,15 @@ function render() { renderHUD(); renderBowls(); renderTray(); renderBoard(); }
 // ---------- Flug-Animationen (FLIP) ----------
 const flying = new Map();
 const fx = () => $('#fx');
+// Platz eines Tieres in den Blasen (Blase + Platznummer), sonst null
+const bubblePlace = (el, u) => { const b = el.closest('#stage [data-b]'); return b && G ? b.dataset.b + ':' + G.cr[u]?.slot : null; };
 function captureRects() {
   const m = new Map();
   document.querySelectorAll('#screen-game .cr[data-uid]').forEach(el => {
     const u = el.dataset.uid, f = flying.get(u);
-    m.set(u, f ? f.clone.getBoundingClientRect() : el.getBoundingClientRect());
+    const r = f ? f.clone.getBoundingClientRect() : el.getBoundingClientRect();
+    r.place = bubblePlace(el, u);
+    m.set(u, r);
   });
   return m;
 }
@@ -597,6 +607,8 @@ function animateMoves(before, stagger = false) {
   document.querySelectorAll('#screen-game .cr[data-uid]').forEach(el => {
     const u = el.dataset.uid, a = before.get(u);
     if (!a) return;
+    // gleicher Platz in derselben Blase -> nichts zu fliegen (sonst verschwindet das Tier kurz und erscheint neu)
+    if (a.place && a.place === bubblePlace(el, u)) return;
     const f = flying.get(u);
     // abgebrochener Flug: Kopie weg und das echte Tier wieder sichtbar machen (sonst bleibt es unsichtbar)
     if (f) { f.anim.cancel(); f.clone.remove(); flying.delete(u); el.style.visibility = ''; }
