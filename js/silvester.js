@@ -202,14 +202,13 @@ const cookieText = () => COOKIES[Math.max(0, Math.round((new Date(nyeDay() + 'T1
 const cookieHalf = '<path d="M50 24 C22 20 6 42 10 62 C13 76 28 80 38 70 C42 66 46 60 50 58Z" fill="#e9b565" stroke="#9c6a26" stroke-width="2.500" stroke-linejoin="round"/><path d="M18 50 Q26 34 42 33" fill="none" stroke="#fbdc9e" stroke-width="4" stroke-linecap="round"/><path d="M50 58 Q38 50 30 56" fill="none" stroke="#b98238" stroke-width="2" stroke-linecap="round"/>';
 const cookieSVG = open => `<svg class="cookie ${open ? 'open' : ''}" viewBox="0 0 100 92" aria-hidden="true"><g class="l">${cookieHalf}</g><g class="r"><g transform="translate(100 0) scale(-1 1)">${cookieHalf}</g></g></svg>`;
 function openCookie() {
-  const done = !cookieReady(), left = new Date().getMonth() === 11 && !XMAS ? adventReady() : 0;
+  const done = !cookieReady();
   showModal(`<div class="ribbon gold">Glückskeks</div>
     <button class="cookie-btn" data-act="crack" aria-label="Glückskeks öffnen">${cookieSVG(done)}</button>
     <p class="cookie-text" ${done ? '' : 'hidden'}>${cookieText()}</p>
     <p class="small cookie-info">${done ? 'Morgen gibt es einen neuen.' : 'Tippe auf den Keks.'}</p>
-    ${left ? `<button class="btn blue" data-act="advent">Noch ${left} Türchen im Adventskalender</button>` : ''}
     <button class="btn ghost" data-act="close">Schließen</button>`, {
-    close: hideModal, advent: openAdvent,
+    close: hideModal,
     crack: () => {
       if (!cookieReady()) return;
       nyeSt().cookie = nyeDay();
